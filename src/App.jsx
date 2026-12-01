@@ -4275,6 +4275,8 @@ return (
               calendarNotes={calendarNotes}
               seedPlantNotes={seedPlantNotes}
               serviceWindows={serviceWindows}
+              onSaveServiceWindow={saveServiceWindow}
+              onDeleteServiceWindow={deleteServiceWindow}
               calendarSelectedKey={calendarSelectedKey}
               setCalendarSelectedKey={setCalendarSelectedKey}
               calendarNoteText={calendarNoteText}
@@ -4307,6 +4309,8 @@ return (
           calendarNotes={calendarNotes}
           seedPlantNotes={seedPlantNotes}
           serviceWindows={serviceWindows}
+          onSaveServiceWindow={saveServiceWindow}
+          onDeleteServiceWindow={deleteServiceWindow}
           calendarSelectedKey={calendarSelectedKey}
           setCalendarSelectedKey={setCalendarSelectedKey}
           calendarNoteText={calendarNoteText}
@@ -12667,14 +12671,16 @@ function DashboardPanels({
   theme, isDesktop, serviceReminders, machineHours, machineKm, onReminderClick, onSafetyReminderClick,
   calendarNotes, seedPlantNotes, serviceWindows, calendarSelectedKey, setCalendarSelectedKey,
   calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty,
-  calendarSaving, calendarSaved, onSave, userRole
+  calendarSaving, calendarSaved, onSave, userRole,
+  onSaveServiceWindow, onDeleteServiceWindow
 }) {
   const [mobileTab, setMobileTab] = React.useState('service');
 
 const calendarProps = {
     theme, isDesktop, calendarNotes, seedPlantNotes, serviceWindows, calendarSelectedKey, setCalendarSelectedKey,
     calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty,
-    calendarSaving, calendarSaved, onSave, userRole
+    calendarSaving, calendarSaved, onSave, userRole,
+    onSaveServiceWindow, onDeleteServiceWindow
   };
 
   const servicePanel = (
@@ -12771,7 +12777,7 @@ const calendarProps = {
   );
 }
 
-function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, serviceWindows = [], calendarSelectedKey, setCalendarSelectedKey, calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty, calendarSaving, calendarSaved, onSave, userRole }) {
+function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, serviceWindows = [], onSaveServiceWindow, onDeleteServiceWindow, calendarSelectedKey, setCalendarSelectedKey, calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty, calendarSaving, calendarSaved, onSave, userRole }) {
   const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const today = new Date();
@@ -12800,6 +12806,96 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
   function notesFor(company) {
     return company === 'seed_plant' ? seedPlantNotes : calendarNotes;
   }
+
+  const [windowForm, setWindowForm] = React.useState(null);
+  const [windowFormError, setWindowFormError] = React.useState('');
+  const [windowSaving, setWindowSaving] = React.useState(false);
+
+  function openNewWindowForm() {
+    setWindowFormError('');
+    setWindowForm({
+      id: null,
+      company: companyView === 'seed_plant' ? 'seed_plant' : 'farm',
+      machine: '',
+      description: '',
+      fromMonth: expandedMonth, fromYear: viewYear,
+      toMonth: expandedMonth, toYear: viewYear,
+    });
+  }
+
+  function openEditWindowForm(sw) {
+    const wraps = sw.start_month > sw.end_month;
+    setWindowFormError('');
+    setWindowForm({
+      id: sw.id,
+      company: sw.company,
+      machine: sw.machine || '',
+      description: sw.description || '',
+      fromMonth: sw.start_month, fromYear: sw.year,
+      toMonth: sw.end_month, toYear: wraps ? sw.year + 1 : sw.year,
+    });
+  }
+
+  function updateWindowForm(changes) {
+    setWindowForm(prev => {
+      const next = { ...prev, ...changes };
+      if (next.toYear < next.fromYear) next.toYear = next.fromYear;
+      if (next.toYear > next.fromYear + 1) next.toYear = next.fromYear + 1;
+      return next;
+    });
+    setWindowFormError('');
+  }
+
+  function getWindowMonths(f) {
+    return (f.toYear - f.fromYear) * 12 + (f.toMonth - f.fromMonth) + 1;
+  }
+
+  function getWindowDateProblem(f) {
+    const months = getWindowMonths(f);
+    if (months < 1) return '"To" can\'t be before "From".';
+    if (months > 12) return 'A service window can be at most 12 months.';
+    return '';
+  }
+
+  async function handleSaveWindow() {
+    if (!windowForm.machine.trim()) {
+      setWindowFormError('Enter a machine name.');
+      return;
+    }
+    if (getWindowDateProblem(windowForm)) return;
+    setWindowSaving(true);
+    try {
+      await onSaveServiceWindow({
+        id: windowForm.id,
+        company: windowForm.company,
+        year: windowForm.fromYear,
+        start_month: windowForm.fromMonth,
+        end_month: windowForm.toMonth,
+        machine: windowForm.machine,
+        description: windowForm.description,
+      });
+      setWindowForm(null);
+    } catch (err) {
+      setWindowFormError('Couldn\'t save: ' + (err.message || 'unknown error'));
+    } finally {
+      setWindowSaving(false);
+    }
+  }
+
+  async function handleDeleteWindow() {
+    if (!windowForm || !windowForm.id) return;
+    if (!window.confirm('Delete this service window?')) return;
+    setWindowSaving(true);
+    try {
+      await onDeleteServiceWindow(windowForm.id);
+      setWindowForm(null);
+    } catch (err) {
+      setWindowFormError('Couldn\'t delete: ' + (err.message || 'unknown error'));
+    } finally {
+      setWindowSaving(false);
+    }
+  }
+
   const editorRef = React.useRef(null);
   const [expandedMonth, setExpandedMonth] = React.useState(null);
   const [view, setView] = React.useState('grid');
@@ -12885,9 +12981,10 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
     return today.getFullYear() === viewYear && today.getMonth() === mi;
   }
 
-  function openMonth(mi) {
+   function openMonth(mi) {
     setExpandedMonth(mi);
     setView('weeks');
+    setWindowForm(null);
     setCalendarSelectedKey(null);
     setCalendarNoteText('');
     setCalendarNoteDirty(false);
@@ -13207,52 +13304,230 @@ return (
           </p>
           {(() => {
             const monthWindows = getServiceWindowsForMonth(expandedMonth);
-            if (monthWindows.length === 0) return null;
-            const boxBg = theme === 'light' ? '#FAEEDA' : 'rgba(239,159,39,0.12)';
-            const headFg = theme === 'light' ? '#633806' : '#FAC775';
-            const rowFg = theme === 'light' ? '#854F0B' : '#FAC775';
-            const rowBorder = theme === 'light' ? 'rgba(133,79,11,0.15)' : 'rgba(250,199,117,0.15)';
+            const canEdit = userRole !== 'employee';
+            if (monthWindows.length === 0 && !canEdit) return null;
+            const isLight = theme === 'light';
+            const boxBg = isLight ? '#FAEEDA' : 'rgba(239,159,39,0.12)';
+            const headFg = isLight ? '#633806' : '#FAC775';
+            const rowFg = isLight ? '#854F0B' : '#FAC775';
+            const rowBorder = isLight ? 'rgba(133,79,11,0.15)' : 'rgba(250,199,117,0.15)';
+            const fieldBorder = isLight ? '#EF9F27' : 'rgba(250,199,117,0.4)';
+            const errorColor = isLight ? '#A32D2D' : '#F09595';
+            const fieldStyle = {
+              width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: '38px',
+              padding: '6px 8px', fontSize: '16px', borderRadius: '6px',
+              border: `1px solid ${fieldBorder}`,
+              background: isLight ? '#ffffff' : '#1a2942',
+              color: isLight ? '#412402' : '#ffffff',
+            };
+            const labelStyle = { display: 'block', fontSize: '0.75rem', color: headFg, margin: '8px 0 3px' };
+            const f = windowForm;
+            const dateProblem = f ? getWindowDateProblem(f) : '';
+            const months = f ? getWindowMonths(f) : 0;
+            const yearOptions = [];
+            for (let y = MIN_YEAR; y <= MAX_YEAR; y++) yearOptions.push(y);
+            if (f && !yearOptions.includes(f.fromYear)) yearOptions.push(f.fromYear);
             return (
               <div style={{ background: boxBg, borderRadius: '8px', padding: '8px 10px', marginBottom: '10px' }}>
-                <div style={{ fontSize: '0.8rem', fontWeight: '600', color: headFg, marginBottom: '4px' }}>
-                  🔧 Service windows
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: '600', color: headFg }}>
+                    {f ? (f.id ? 'Edit service window' : 'New service window') : '🔧 Service windows'}
+                  </span>
+                  {canEdit && !f && (
+                    <button
+                      type="button"
+                      onClick={openNewWindowForm}
+                      style={{
+                        background: 'transparent', color: headFg,
+                        border: `1px solid ${isLight ? '#BA7517' : 'rgba(250,199,117,0.5)'}`,
+                        borderRadius: '6px', padding: '4px 10px', minHeight: '30px',
+                        fontSize: '0.75rem', fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap',
+                      }}
+                    >
+                      + Add
+                    </button>
+                  )}
                 </div>
-                {monthWindows.map((sw, i) => {
-                  const wraps = sw.start_month > sw.end_month;
-                  const range = wraps
-                    ? `${SHORT[sw.start_month]} ${sw.year} → ${SHORT[sw.end_month]} ${sw.year + 1}`
-                    : (sw.start_month === sw.end_month
-                        ? SHORT[sw.start_month]
-                        : `${SHORT[sw.start_month]} → ${SHORT[sw.end_month]}`);
-                  const isSeed = sw.company === 'seed_plant';
-                  return (
-                    <div key={sw.id} style={{
-                      display: 'flex', alignItems: 'flex-start', gap: '8px',
-                      padding: '5px 0', fontSize: '0.8rem', color: rowFg,
-                      borderTop: i === 0 ? 'none' : `0.5px solid ${rowBorder}`,
-                    }}>
-                      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
-                        {companyView === 'both' && (
-                          <span style={{
-                            background: isSeed ? '#EEEDFE' : '#E1F5EE',
-                            color: isSeed ? '#3C3489' : '#085041',
-                            borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600',
-                            padding: '1px 6px', whiteSpace: 'nowrap', flexShrink: 0,
-                          }}>
-                            {isSeed ? 'Seed' : 'Farm'}
-                          </span>
-                        )}
-                        <span style={{ fontWeight: '600', wordBreak: 'break-word' }}>{sw.machine}</span>
-                        {sw.description && (
-                          <span style={{ wordBreak: 'break-word' }}>— {sw.description}</span>
-                        )}
-                      </div>
-                      <span style={{ flexShrink: 0, whiteSpace: 'nowrap', fontSize: '0.75rem', paddingTop: '1px' }}>
-                        {range}
-                      </span>
+
+                {f ? (
+                  <div>
+                    <span style={labelStyle}>Company</span>
+                    <div style={{ display: 'flex', borderRadius: '6px', overflow: 'hidden', border: `1px solid ${fieldBorder}` }}>
+                      {[['farm', 'Farm', '#E1F5EE', '#085041'], ['seed_plant', 'Seed Plant', '#EEEDFE', '#3C3489']].map(([value, label, bg, fg], i) => {
+                        const active = f.company === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => updateWindowForm({ company: value })}
+                            style={{
+                              flex: 1, minWidth: 0, minHeight: '36px', border: 'none',
+                              borderLeft: i === 0 ? 'none' : `1px solid ${fieldBorder}`,
+                              background: active ? bg : fieldStyle.background,
+                              color: active ? fg : (isLight ? '#854F0B' : '#9ca3af'),
+                              fontWeight: active ? '600' : '400', fontSize: '0.8rem',
+                              cursor: 'pointer', whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
                     </div>
-                  );
-                })}
+
+                    <label style={labelStyle}>Machine *</label>
+                    <input
+                      type="text"
+                      value={f.machine}
+                      onChange={e => updateWindowForm({ machine: e.target.value })}
+                      placeholder="Combine"
+                      maxLength={100}
+                      style={fieldStyle}
+                    />
+
+                    <label style={labelStyle}>Service (optional)</label>
+                    <input
+                      type="text"
+                      value={f.description}
+                      onChange={e => updateWindowForm({ description: e.target.value })}
+                      placeholder="Full service, belts, bearings"
+                      maxLength={200}
+                      style={fieldStyle}
+                    />
+
+                    <span style={labelStyle}>From</span>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <select
+                        value={f.fromMonth}
+                        onChange={e => updateWindowForm({ fromMonth: Number(e.target.value) })}
+                        style={{ ...fieldStyle, flex: 3 }}
+                      >
+                        {SHORT.map((m, i) => <option key={m} value={i}>{m}</option>)}
+                      </select>
+                      <select
+                        value={f.fromYear}
+                        onChange={e => updateWindowForm({ fromYear: Number(e.target.value) })}
+                        style={{ ...fieldStyle, flex: 2 }}
+                      >
+                        {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
+                      </select>
+                    </div>
+
+                    <span style={labelStyle}>To</span>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <select
+                        value={f.toMonth}
+                        onChange={e => updateWindowForm({ toMonth: Number(e.target.value) })}
+                        style={{ ...fieldStyle, flex: 3, borderColor: dateProblem ? '#E24B4A' : fieldBorder }}
+                      >
+                        {SHORT.map((m, i) => <option key={m} value={i}>{m}</option>)}
+                      </select>
+                      <select
+                        value={f.toYear}
+                        onChange={e => updateWindowForm({ toYear: Number(e.target.value) })}
+                        style={{ ...fieldStyle, flex: 2, borderColor: dateProblem ? '#E24B4A' : fieldBorder }}
+                      >
+                        {[f.fromYear, f.fromYear + 1].map(y => <option key={y} value={y}>{y}</option>)}
+                      </select>
+                    </div>
+
+                    <div style={{ fontSize: '0.75rem', marginTop: '6px', color: (windowFormError || dateProblem) ? errorColor : rowFg }}>
+                      {windowFormError || dateProblem || `${months} month${months !== 1 ? 's' : ''} · ${SHORT[f.fromMonth]} ${f.fromYear} → ${SHORT[f.toMonth]} ${f.toYear}`}
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '10px' }}>
+                      {f.id && (
+                        <button
+                          type="button"
+                          onClick={handleDeleteWindow}
+                          disabled={windowSaving}
+                          style={{
+                            background: 'transparent', color: errorColor,
+                            border: `1px solid ${isLight ? '#E24B4A' : 'rgba(240,149,149,0.5)'}`,
+                            borderRadius: '6px', padding: '6px 12px', minHeight: '34px',
+                            fontSize: '0.8rem', cursor: windowSaving ? 'default' : 'pointer',
+                          }}
+                        >
+                          Delete
+                        </button>
+                      )}
+                      <div style={{ marginLeft: 'auto', display: 'flex', gap: '6px' }}>
+                        <button
+                          type="button"
+                          onClick={() => { setWindowForm(null); setWindowFormError(''); }}
+                          disabled={windowSaving}
+                          style={{
+                            background: 'transparent', color: headFg,
+                            border: `1px solid ${isLight ? '#BA7517' : 'rgba(250,199,117,0.5)'}`,
+                            borderRadius: '6px', padding: '6px 12px', minHeight: '34px',
+                            fontSize: '0.8rem', cursor: windowSaving ? 'default' : 'pointer',
+                          }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleSaveWindow}
+                          disabled={windowSaving}
+                          style={{
+                            background: '#BA7517', color: '#ffffff', border: 'none',
+                            borderRadius: '6px', padding: '6px 14px', minHeight: '34px',
+                            fontSize: '0.8rem', fontWeight: '600',
+                            opacity: windowSaving ? 0.6 : 1,
+                            cursor: windowSaving ? 'default' : 'pointer',
+                          }}
+                        >
+                          {windowSaving ? 'Saving...' : 'Save'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : monthWindows.length === 0 ? (
+                  <div style={{ fontSize: '0.75rem', color: rowFg }}>None this month</div>
+                ) : (
+                  monthWindows.map((sw, i) => {
+                    const wraps = sw.start_month > sw.end_month;
+                    const range = wraps
+                      ? `${SHORT[sw.start_month]} ${sw.year} → ${SHORT[sw.end_month]} ${sw.year + 1}`
+                      : (sw.start_month === sw.end_month
+                          ? SHORT[sw.start_month]
+                          : `${SHORT[sw.start_month]} → ${SHORT[sw.end_month]}`);
+                    const isSeed = sw.company === 'seed_plant';
+                    return (
+                      <div
+                        key={sw.id}
+                        onClick={canEdit ? () => openEditWindowForm(sw) : undefined}
+                        title={canEdit ? 'Tap to edit' : undefined}
+                        style={{
+                          display: 'flex', alignItems: 'flex-start', gap: '8px',
+                          padding: '5px 0', fontSize: '0.8rem', color: rowFg,
+                          borderTop: i === 0 ? 'none' : `0.5px solid ${rowBorder}`,
+                          cursor: canEdit ? 'pointer' : 'default',
+                        }}
+                      >
+                        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+                          {companyView === 'both' && (
+                            <span style={{
+                              background: isSeed ? '#EEEDFE' : '#E1F5EE',
+                              color: isSeed ? '#3C3489' : '#085041',
+                              borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600',
+                              padding: '1px 6px', whiteSpace: 'nowrap', flexShrink: 0,
+                            }}>
+                              {isSeed ? 'Seed' : 'Farm'}
+                            </span>
+                          )}
+                          <span style={{ fontWeight: '600', wordBreak: 'break-word' }}>{sw.machine}</span>
+                          {sw.description && (
+                            <span style={{ wordBreak: 'break-word' }}>— {sw.description}</span>
+                          )}
+                        </div>
+                        <span style={{ flexShrink: 0, whiteSpace: 'nowrap', fontSize: '0.75rem', paddingTop: '1px' }}>
+                          {range}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             );
           })()}
