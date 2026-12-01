@@ -4267,8 +4267,9 @@ return (
               theme={theme}
               isDesktop={isDesktop}
               calendarNotes={calendarNotes}
+              seedPlantNotes={seedPlantNotes}
+              serviceWindows={serviceWindows}
               calendarSelectedKey={calendarSelectedKey}
-              setCalendarSelectedKey={setCalendarSelectedKey}
               calendarNoteText={calendarNoteText}
               setCalendarNoteText={setCalendarNoteText}
               calendarNoteDirty={calendarNoteDirty}
@@ -4294,9 +4295,11 @@ return (
           onSafetyReminderClick={() => {
             setActiveTab('machinery');
             setShowRemindersPanel(false);
-            setShowSafetyPanel(true);
+              setShowSafetyPanel(true);
           }}
           calendarNotes={calendarNotes}
+          seedPlantNotes={seedPlantNotes}
+          serviceWindows={serviceWindows}
           calendarSelectedKey={calendarSelectedKey}
           setCalendarSelectedKey={setCalendarSelectedKey}
           calendarNoteText={calendarNoteText}
@@ -12655,14 +12658,14 @@ theme={currentTheme}
 
 function DashboardPanels({
   theme, isDesktop, serviceReminders, machineHours, machineKm, onReminderClick, onSafetyReminderClick,
-  calendarNotes, calendarSelectedKey, setCalendarSelectedKey,
+  calendarNotes, seedPlantNotes, serviceWindows, calendarSelectedKey, setCalendarSelectedKey,
   calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty,
   calendarSaving, calendarSaved, onSave, userRole
 }) {
   const [mobileTab, setMobileTab] = React.useState('service');
 
 const calendarProps = {
-    theme, isDesktop, calendarNotes, calendarSelectedKey, setCalendarSelectedKey,
+    theme, isDesktop, calendarNotes, seedPlantNotes, serviceWindows, calendarSelectedKey, setCalendarSelectedKey,
     calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty,
     calendarSaving, calendarSaved, onSave, userRole
   };
@@ -12761,7 +12764,7 @@ const calendarProps = {
   );
 }
 
-function FarmCalendar({ theme, isDesktop, calendarNotes, calendarSelectedKey, setCalendarSelectedKey, calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty, calendarSaving, calendarSaved, onSave, userRole }) {
+function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, serviceWindows = [], calendarSelectedKey, setCalendarSelectedKey, calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty, calendarSaving, calendarSaved, onSave, userRole }) {
   const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const today = new Date();
