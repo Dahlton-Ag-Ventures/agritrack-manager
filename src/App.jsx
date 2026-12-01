@@ -12867,6 +12867,20 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
     }).length;
   }
 
+  function getServiceWindowsForMonth(mi) {
+    return serviceWindows.filter(w => {
+      if (companyView !== 'both' && w.company !== companyView) return false;
+      const wraps = w.start_month > w.end_month;
+      if (w.year === viewYear) {
+        return wraps ? mi >= w.start_month : (mi >= w.start_month && mi <= w.end_month);
+      }
+      if (wraps && w.year === viewYear - 1) {
+        return mi <= w.end_month;
+      }
+      return false;
+    });
+  }
+
   function isCurrentMonth(mi) {
     return today.getFullYear() === viewYear && today.getMonth() === mi;
   }
@@ -13191,6 +13205,57 @@ return (
           <p style={{ fontWeight: '600', fontSize: '1rem', color: textMain, marginBottom: '10px' }}>
             {MONTHS[expandedMonth]} {viewYear}
           </p>
+          {(() => {
+            const monthWindows = getServiceWindowsForMonth(expandedMonth);
+            if (monthWindows.length === 0) return null;
+            const boxBg = theme === 'light' ? '#FAEEDA' : 'rgba(239,159,39,0.12)';
+            const headFg = theme === 'light' ? '#633806' : '#FAC775';
+            const rowFg = theme === 'light' ? '#854F0B' : '#FAC775';
+            const rowBorder = theme === 'light' ? 'rgba(133,79,11,0.15)' : 'rgba(250,199,117,0.15)';
+            return (
+              <div style={{ background: boxBg, borderRadius: '8px', padding: '8px 10px', marginBottom: '10px' }}>
+                <div style={{ fontSize: '0.8rem', fontWeight: '600', color: headFg, marginBottom: '4px' }}>
+                  🔧 Service windows
+                </div>
+                {monthWindows.map((sw, i) => {
+                  const wraps = sw.start_month > sw.end_month;
+                  const range = wraps
+                    ? `${SHORT[sw.start_month]} ${sw.year} → ${SHORT[sw.end_month]} ${sw.year + 1}`
+                    : (sw.start_month === sw.end_month
+                        ? SHORT[sw.start_month]
+                        : `${SHORT[sw.start_month]} → ${SHORT[sw.end_month]}`);
+                  const isSeed = sw.company === 'seed_plant';
+                  return (
+                    <div key={sw.id} style={{
+                      display: 'flex', alignItems: 'flex-start', gap: '8px',
+                      padding: '5px 0', fontSize: '0.8rem', color: rowFg,
+                      borderTop: i === 0 ? 'none' : `0.5px solid ${rowBorder}`,
+                    }}>
+                      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+                        {companyView === 'both' && (
+                          <span style={{
+                            background: isSeed ? '#EEEDFE' : '#E1F5EE',
+                            color: isSeed ? '#3C3489' : '#085041',
+                            borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600',
+                            padding: '1px 6px', whiteSpace: 'nowrap', flexShrink: 0,
+                          }}>
+                            {isSeed ? 'Seed' : 'Farm'}
+                          </span>
+                        )}
+                        <span style={{ fontWeight: '600', wordBreak: 'break-word' }}>{sw.machine}</span>
+                        {sw.description && (
+                          <span style={{ wordBreak: 'break-word' }}>— {sw.description}</span>
+                        )}
+                      </div>
+                      <span style={{ flexShrink: 0, whiteSpace: 'nowrap', fontSize: '0.75rem', paddingTop: '1px' }}>
+                        {range}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
           {getWeeks(expandedMonth).map(w => {
             const key = `${viewYear}-${expandedMonth}-${w.weekNum}`;
             const curr = isCurrent(w.start, w.end);
