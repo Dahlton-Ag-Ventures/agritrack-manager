@@ -469,6 +469,8 @@ const [importInventoryResult, setImportInventoryResult] = useState(null);
 const [importMachineryResult, setImportMachineryResult] = useState(null);
 const [importServiceResult, setImportServiceResult] = useState(null);
 const [calendarNotes, setCalendarNotes] = useState({});
+const [seedPlantNotes, setSeedPlantNotes] = useState({});
+const [serviceWindows, setServiceWindows] = useState([]);
 const [calendarOpen, setCalendarOpen] = useState(false);
 const [calendarSelectedKey, setCalendarSelectedKey] = useState(null);
 const [calendarNoteText, setCalendarNoteText] = useState('');
@@ -936,11 +938,31 @@ if (calNotesError) {
   console.error('❌ Calendar notes load error:', calNotesError);
 } else {
   const notesMap = {};
+  const seedNotesMap = {};
   (calNotesData || []).forEach(n => {
-    notesMap[`${n.year}-${n.month_index}-${n.week_number}`] = n.note;
+    const noteKey = `${n.year}-${n.month_index}-${n.week_number}`;
+    if (n.company === 'seed_plant') {
+      seedNotesMap[noteKey] = n.note;
+    } else {
+      notesMap[noteKey] = n.note;
+    }
   });
   setCalendarNotes(notesMap);
-  console.log(`✅ Loaded ${calNotesData?.length || 0} calendar notes`);
+  setSeedPlantNotes(seedNotesMap);
+  console.log(`✅ Loaded ${calNotesData?.length || 0} calendar notes (${Object.keys(seedNotesMap).length} seed plant)`);
+}
+
+const { data: windowsData, error: windowsError } = await supabase
+  .from('calendar_service_windows')
+  .select('*')
+  .eq('user_id', ADMIN_USER_ID)
+  .order('start_month', { ascending: true });
+
+if (windowsError) {
+  console.error('❌ Service windows load error:', windowsError);
+} else {
+  setServiceWindows(windowsData || []);
+  console.log(`✅ Loaded ${windowsData?.length || 0} service windows`);
 }
 setLastSync(new Date());
   } catch (error) {
