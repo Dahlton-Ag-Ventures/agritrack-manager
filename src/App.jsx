@@ -10356,9 +10356,9 @@ onMouseEnter={(e) => {
           </div>
 
           <div style={{ marginBottom: '20px' }}>
-            <h4 style={{ color: '#06b6d4', fontSize: '1rem', marginBottom: '8px' }}>📅 Farm Calendar</h4>
+            <h4 style={{ color: '#06b6d4', fontSize: '1rem', marginBottom: '8px' }}>📅 Farm / Seed Plant Calendar</h4>
             <ul style={{ paddingLeft: '20px', color: currentTheme.text, lineHeight: '1.8' }}>
-              <li>✅ View notes on the Farm Calendar on the Dashboard and flip between years</li>
+              <li>✅ View notes on the Farm / Seed Plant Calendar on the Dashboard and flip between years</li>
               <li>❌ <span style={{ textDecoration: 'line-through', opacity: 0.5 }}>Cannot add, edit, or delete calendar notes</span></li>
             </ul>
           </div>
@@ -10380,7 +10380,7 @@ onMouseEnter={(e) => {
             <li>❌ <span style={{ textDecoration: 'line-through', opacity: 0.5 }}>Cannot change the app theme</span></li>
             <li>❌ <span style={{ textDecoration: 'line-through', opacity: 0.5 }}>Cannot reset passwords from within the app</span></li>
             <li>❌ <span style={{ textDecoration: 'line-through', opacity: 0.5 }}>Cannot manage the technician list</span></li>
-            <li>❌ <span style={{ textDecoration: 'line-through', opacity: 0.5 }}>Cannot write, edit, or save Farm Calendar notes</span></li>
+            <li>❌ <span style={{ textDecoration: 'line-through', opacity: 0.5 }}>Cannot write, edit, or save Farm / Seed Plant Calendar /  notes</span></li>
             </ul>
           </div>
         </div>
@@ -12985,7 +12985,7 @@ return (
               background: 'linear-gradient(to right, #10b981, #06b6d4)',
               WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
             }}>
-              Farm Calendar
+              Farm / Seed Plant Calendar
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <button
