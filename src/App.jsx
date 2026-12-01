@@ -3004,20 +3004,22 @@ const completeKmReminder = (reminderId) => {
   });
   setShowCompleteReminderModal(true);
 };
- const saveCalendarNote = async (key, text) => {
+ const saveCalendarNote = async (key, text, company = 'farm') => {
   if (!key) return;
   setCalendarSaving(true);
   setCalendarSaved(false);
   const [year, monthIndex, weekNumber] = key.split('-').map(Number);
+  const isSeedPlant = company === 'seed_plant';
   try {
-    const existing = calendarNotes[key] !== undefined;
+    const existing = (isSeedPlant ? seedPlantNotes : calendarNotes)[key] !== undefined;
     if (existing || text.trim()) {
 const ADMIN_USER_ID = '001f830b-05d1-4f2d-ba0c-846a6acd3fae';
 const { error } = await supabase
         .from('calendar_notes')
         .upsert([{
-          id: `${ADMIN_USER_ID}-${key}`,
+          id: isSeedPlant ? `${ADMIN_USER_ID}-seed_plant-${key}` : `${ADMIN_USER_ID}-${key}`,
           user_id: ADMIN_USER_ID,
+          company: isSeedPlant ? 'seed_plant' : 'farm',
           year: year,
           month_index: monthIndex,
           week_number: weekNumber,
@@ -3026,7 +3028,11 @@ const { error } = await supabase
         }], { onConflict: 'id' });
       if (error) throw error;
     }
-    setCalendarNotes(prev => ({ ...prev, [key]: text.trim() }));
+    if (isSeedPlant) {
+      setSeedPlantNotes(prev => ({ ...prev, [key]: text.trim() }));
+    } else {
+      setCalendarNotes(prev => ({ ...prev, [key]: text.trim() }));
+    }
     setCalendarSaved(true);
     setCalendarNoteDirty(false);
     setTimeout(() => setCalendarSaved(false), 2500);
@@ -12780,9 +12786,19 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
       return 'both';
     }
   });
+  function confirmDiscardChanges() {
+    if (!(view === 'editor' && calendarNoteDirty)) return true;
+    return window.confirm('You have unsaved changes to this note. Discard them?');
+  }
   function changeCompanyView(value) {
+    if (value === companyView || !confirmDiscardChanges()) return;
     setCompanyView(value);
     try { localStorage.setItem('farmCalendarCompanyView', value); } catch (e) {}
+  }
+  const [bothEditorCompany, setBothEditorCompany] = React.useState('farm');
+  const editorCompany = companyView === 'both' ? bothEditorCompany : companyView;
+  function notesFor(company) {
+    return company === 'seed_plant' ? seedPlantNotes : calendarNotes;
   }
   const editorRef = React.useRef(null);
   const [expandedMonth, setExpandedMonth] = React.useState(null);
@@ -12871,8 +12887,13 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
       setCalendarNoteDirty(false);
       return;
     }
+      let company = editorCompany;
+    if (companyView === 'both') {
+      company = (!hasFarmNote(key) && hasSeedNote(key)) ? 'seed_plant' : 'farm';
+      setBothEditorCompany(company);
+    }
     setCalendarSelectedKey(key);
-    const existing = calendarNotes[key] || '';
+    const existing = notesFor(company)[key] || '';
     setCalendarNoteText(existing);
     setCalendarNoteDirty(false);
     setView('editor');
@@ -12906,8 +12927,8 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
     if (nextIdx < 0 || nextIdx >= weeks.length) return;
     const nextWeek = weeks[nextIdx];
     const nextKey = `${viewYear}-${expandedMonth}-${nextWeek.weekNum}`;
-    setCalendarSelectedKey(nextKey);
-    const existing = calendarNotes[nextKey] || '';
+       setCalendarSelectedKey(nextKey);
+    const existing = notesFor(editorCompany)[nextKey] || '';
     setCalendarNoteText(existing);
     setCalendarNoteDirty(false);
     setTimeout(() => {
@@ -12917,9 +12938,12 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
 
  React.useEffect(() => {
     if (view === 'editor' && calendarSelectedKey && editorRef.current) {
-      editorRef.current.innerHTML = calendarNotes[calendarSelectedKey] || '';
+      const existing = notesFor(editorCompany)[calendarSelectedKey] || '';
+      editorRef.current.innerHTML = existing;
+      setCalendarNoteText(existing);
+      setCalendarNoteDirty(false);
     }
-  }, [calendarSelectedKey, view]);
+  }, [calendarSelectedKey, view, editorCompany]);
 
   React.useEffect(() => {
    function handleSelectionChange() {
@@ -13003,7 +13027,7 @@ function saveSelection() {
 
   function handleSave() {
     const html = editorRef.current ? editorRef.current.innerHTML : calendarNoteText;
-    onSave(calendarSelectedKey, html);
+    onSave(calendarSelectedKey, html, editorCompany);
   }
 
   const charCount = calendarNoteText.replace(/<[^>]*>/g, '').length;
@@ -13218,6 +13242,37 @@ return (
             <button onClick={goToWeeks} style={{ background: 'none', border: 'none', color: textSub, fontSize: '0.8rem', cursor: 'pointer', padding: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
               ← Back to {MONTHS[mi]} {viewYear}
             </button>
+            {companySwitch}
+            {companyView === 'both' && (
+              <div style={{ display: 'flex', gap: '6px', marginBottom: '10px', flexWrap: 'wrap' }}>
+                {[
+                  ['farm', 'Farm note', '#E1F5EE', '#085041', '#1D9E75'],
+                  ['seed_plant', 'Seed Plant note', '#EEEDFE', '#3C3489', '#7F77DD'],
+                ].map(([value, label, bg, fg, ring]) => {
+                  const active = editorCompany === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => {
+                        if (active || !confirmDiscardChanges()) return;
+                        setBothEditorCompany(value);
+                      }}
+                      style={{
+                        background: bg, color: fg,
+                        border: `1.5px solid ${active ? ring : 'transparent'}`,
+                        borderRadius: '6px', padding: '6px 12px', minHeight: '32px',
+                        fontSize: '0.8rem', fontWeight: active ? '600' : '400',
+                        opacity: active ? 1 : 0.75,
+                        cursor: 'pointer', whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div style={{ display: userRole === 'employee' ? 'none' : 'flex', alignItems: 'center', gap: '4px', padding: '6px 8px', background: toolbarBg, borderBottom: `0.5px solid ${cardBorder}`, flexWrap: 'nowrap', overflowX: 'auto' }}>
             <button style={{ ...btnStyle, fontWeight: 'bold', background: activeFormats.bold ? '#9FE1CB' : 'transparent', color: activeFormats.bold ? '#085041' : textSub }} onPointerDown={e => { e.preventDefault(); saveSelection(); execCmd('bold'); }} onMouseDown={e => { e.preventDefault(); saveSelection(); execCmd('bold'); }} title="Bold">B</button>
                 <button style={{ ...btnStyle, fontStyle: 'italic', background: activeFormats.italic ? '#9FE1CB' : 'transparent', color: activeFormats.italic ? '#085041' : textSub }} onPointerDown={e => { e.preventDefault(); saveSelection(); execCmd('italic'); }} onMouseDown={e => { e.preventDefault(); saveSelection(); execCmd('italic'); }} title="Italic">I</button>
