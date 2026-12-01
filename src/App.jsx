@@ -4270,6 +4270,7 @@ return (
               seedPlantNotes={seedPlantNotes}
               serviceWindows={serviceWindows}
               calendarSelectedKey={calendarSelectedKey}
+              setCalendarSelectedKey={setCalendarSelectedKey}
               calendarNoteText={calendarNoteText}
               setCalendarNoteText={setCalendarNoteText}
               calendarNoteDirty={calendarNoteDirty}
