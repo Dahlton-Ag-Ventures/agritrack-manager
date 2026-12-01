@@ -13239,7 +13239,7 @@ return (
         const hasNext = currentIdx < weeks.length - 1;
         return (
           <div>
-            <button onClick={goToWeeks} style={{ background: 'none', border: 'none', color: textSub, fontSize: '0.8rem', cursor: 'pointer', padding: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <button onClick={() => { if (confirmDiscardChanges()) goToWeeks(); }} style={{ background: 'none', border: 'none', color: textSub, fontSize: '0.8rem', cursor: 'pointer', padding: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
               ← Back to {MONTHS[mi]} {viewYear}
             </button>
             {companySwitch}
