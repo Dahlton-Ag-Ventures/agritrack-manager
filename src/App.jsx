@@ -12772,6 +12772,18 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
   const MIN_YEAR = 2026;
   const MAX_YEAR = today.getFullYear() + 1;
   const [viewYear, setViewYear] = React.useState(Math.max(MIN_YEAR, today.getFullYear()));
+  const [companyView, setCompanyView] = React.useState(() => {
+    try {
+      const saved = localStorage.getItem('farmCalendarCompanyView');
+      return ['farm', 'seed_plant', 'both'].includes(saved) ? saved : 'both';
+    } catch (e) {
+      return 'both';
+    }
+  });
+  function changeCompanyView(value) {
+    setCompanyView(value);
+    try { localStorage.setItem('farmCalendarCompanyView', value); } catch (e) {}
+  }
   const editorRef = React.useRef(null);
   const [expandedMonth, setExpandedMonth] = React.useState(null);
   const [view, setView] = React.useState('grid');
@@ -12822,10 +12834,20 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
   function fmt(d) { return `${SHORT[d.getMonth()]} ${d.getDate()}`; }
   function isCurrent(s, e) { return today >= s && today <= e; }
 
+  function noteHasText(html) {
+    return !!(html && html.replace(/<[^>]*>/g, '').trim());
+  }
+  function hasFarmNote(key) {
+    return companyView !== 'seed_plant' && noteHasText(calendarNotes[key]);
+  }
+  function hasSeedNote(key) {
+    return companyView !== 'farm' && noteHasText(seedPlantNotes[key]);
+  }
+
   function getMonthNoteCount(mi) {
     return getWeeks(mi).filter(w => {
       const key = `${viewYear}-${mi}-${w.weekNum}`;
-      return calendarNotes[key] && calendarNotes[key].replace(/<[^>]*>/g, '').trim();
+      return hasFarmNote(key) || hasSeedNote(key);
     }).length;
   }
 
@@ -12993,6 +13015,36 @@ function saveSelection() {
   };
   const divider = <div style={{ width: '0.5px', height: '18px', background: cardBorder, flexShrink: 0 }} />;
 
+  const companySwitch = (
+    <div style={{
+      display: 'flex', borderRadius: '8px', overflow: 'hidden',
+      border: `1px solid ${cardBorder}`, marginBottom: '12px',
+    }}>
+      {[['farm', 'Farm'], ['seed_plant', 'Seed Plant'], ['both', 'Both']].map(([value, label], i) => {
+        const active = companyView === value;
+        return (
+          <button
+            key={value}
+            type="button"
+            onClick={() => changeCompanyView(value)}
+            style={{
+              flex: 1, minWidth: 0, minHeight: '36px', padding: '6px 4px',
+              border: 'none',
+              borderLeft: i === 0 ? 'none' : `1px solid ${cardBorder}`,
+              background: active ? (theme === 'light' ? '#E1F5EE' : 'rgba(16,185,129,0.18)') : 'transparent',
+              color: active ? (theme === 'light' ? '#0F6E56' : '#34d399') : textSub,
+              fontWeight: active ? '600' : '400',
+              fontSize: '0.8rem', whiteSpace: 'nowrap', cursor: 'pointer',
+              transition: 'background 0.15s ease',
+            }}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+
 return (
     <div style={{
       background: theme === 'light' ? '#ffffff' : 'linear-gradient(160deg, #13233d, #0f1a2e)',
@@ -13047,6 +13099,7 @@ return (
               >▶</button>
             </div>
           </div>
+          {companySwitch}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
             {MONTHS.map((name, mi) => {
               const noteCount = getMonthNoteCount(mi);
@@ -13083,15 +13136,17 @@ return (
                   </div>
                   {weeks.map(w => {
                     const key = `${viewYear}-${mi}-${w.weekNum}`;
-                    const hasNote = !!(calendarNotes[key] && calendarNotes[key].replace(/<[^>]*>/g, '').trim());
+                    const farmHasNote = hasFarmNote(key);
+                    const seedHasNote = hasSeedNote(key);
                     const curr = isCurrent(w.start, w.end);
                     return (
                       <div key={key} style={{
                         height: '4px', borderRadius: '99px',
                         background: curr ? '#9FE1CB' : (theme === 'light' ? '#e5e7eb' : 'rgba(255,255,255,0.1)'),
-                        marginBottom: '3px', overflow: 'hidden',
+                        marginBottom: '3px', overflow: 'hidden', display: 'flex',
                       }}>
-                        {hasNote && <div style={{ height: '100%', background: curr ? '#0F6E56' : '#1D9E75', borderRadius: '99px' }} />}
+                        {farmHasNote && <div style={{ flex: 1, height: '100%', background: curr ? '#1D9E75' : '#5DCAA5' }} />}
+                        {seedHasNote && <div style={{ flex: 1, height: '100%', background: curr ? '#7F77DD' : '#AFA9EC' }} />}
                       </div>
                     );
                   })}
@@ -13106,15 +13161,18 @@ return (
       {view === 'weeks' && (
         <div>
           <button onClick={goToGrid} style={{ background: 'none', border: 'none', color: textSub, fontSize: '0.8rem', cursor: 'pointer', padding: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            ← All months
+             ← All months
           </button>
+          {companySwitch}
           <p style={{ fontWeight: '600', fontSize: '1rem', color: textMain, marginBottom: '10px' }}>
             {MONTHS[expandedMonth]} {viewYear}
           </p>
           {getWeeks(expandedMonth).map(w => {
             const key = `${viewYear}-${expandedMonth}-${w.weekNum}`;
             const curr = isCurrent(w.start, w.end);
-            const hasNote = !!(calendarNotes[key] && calendarNotes[key].replace(/<[^>]*>/g, '').trim());
+            const farmHasNote = hasFarmNote(key);
+            const seedHasNote = hasSeedNote(key);
+            const hasNote = farmHasNote || seedHasNote;
             return (
               <div
                 key={key}
@@ -13133,7 +13191,12 @@ return (
                 <div style={{ width: '6px', height: '6px', borderRadius: '50%', flexShrink: 0, marginRight: '8px', background: hasNote ? '#1D9E75' : curr ? '#9FE1CB' : cardBorder }} />
                 <span style={{ fontSize: '0.875rem', fontWeight: '500', minWidth: '60px', color: curr ? '#0F6E56' : textMain }}>Week {w.weekNum}</span>
                 <span style={{ fontSize: '0.8rem', color: curr ? '#1D9E75' : textSub }}>{fmt(w.start)} – {fmt(w.end)}</span>
-                {hasNote && <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: '#1D9E75', fontWeight: '600' }}>note</span>}
+                {hasNote && (
+                  <span style={{ marginLeft: 'auto', display: 'flex', gap: '4px', flexShrink: 0 }}>
+                    {farmHasNote && <span style={{ background: '#E1F5EE', color: '#085041', borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600', padding: '1px 6px', whiteSpace: 'nowrap' }}>Farm</span>}
+                    {seedHasNote && <span style={{ background: '#EEEDFE', color: '#3C3489', borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600', padding: '1px 6px', whiteSpace: 'nowrap' }}>Seed</span>}
+                  </span>
+                )}
                 <span style={{ marginLeft: hasNote ? '8px' : 'auto', fontSize: '0.75rem', color: textSub }}>›</span>
               </div>
             );
