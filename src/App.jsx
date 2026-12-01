@@ -3004,6 +3004,48 @@ const completeKmReminder = (reminderId) => {
   });
   setShowCompleteReminderModal(true);
 };
+ const saveServiceWindow = async (windowData) => {
+  const ADMIN_USER_ID = '001f830b-05d1-4f2d-ba0c-846a6acd3fae';
+  const row = {
+    user_id: ADMIN_USER_ID,
+    company: windowData.company,
+    year: windowData.year,
+    start_month: windowData.start_month,
+    end_month: windowData.end_month,
+    machine: windowData.machine.trim(),
+    description: windowData.description.trim() || null,
+    updated_at: new Date().toISOString(),
+  };
+  const sortWindows = list => [...list].sort((a, b) => (a.year - b.year) || (a.start_month - b.start_month));
+  if (windowData.id) {
+    const { data, error } = await supabase
+      .from('calendar_service_windows')
+      .update(row)
+      .eq('id', windowData.id)
+      .select()
+      .single();
+    if (error) throw error;
+    setServiceWindows(prev => sortWindows(prev.map(w => (w.id === data.id ? data : w))));
+  } else {
+    const { data, error } = await supabase
+      .from('calendar_service_windows')
+      .insert([row])
+      .select()
+      .single();
+    if (error) throw error;
+    setServiceWindows(prev => sortWindows([...prev, data]));
+  }
+ };
+
+ const deleteServiceWindow = async (id) => {
+  const { error } = await supabase
+    .from('calendar_service_windows')
+    .delete()
+    .eq('id', id);
+  if (error) throw error;
+  setServiceWindows(prev => prev.filter(w => w.id !== id));
+ };
+
  const saveCalendarNote = async (key, text, company = 'farm') => {
   if (!key) return;
   setCalendarSaving(true);
