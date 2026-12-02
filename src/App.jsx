@@ -12824,6 +12824,71 @@ const calendarProps = {
   );
 }
 
+function MachineNameInput({ value, onChange, machinery = [], style, isLight }) {
+  const [open, setOpen] = React.useState(false);
+  const blurTimer = React.useRef(null);
+  const names = React.useMemo(() => {
+    const seen = new Map();
+    machinery.forEach(m => {
+      const n = (m.name || '').trim();
+      if (n && !seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), { name: n, category: m.category || '' });
+    });
+    return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [machinery]);
+  const q = (value || '').trim().toLowerCase();
+  const matches = (q ? names.filter(n => n.name.toLowerCase().includes(q)) : names).slice(0, 8);
+  const exactOnly = matches.length === 1 && matches[0].name.toLowerCase() === q;
+  const show = open && matches.length > 0 && !exactOnly;
+  const lineColor = isLight ? 'rgba(133,79,11,0.15)' : 'rgba(250,199,117,0.15)';
+  const borderColor = isLight ? '#EF9F27' : 'rgba(250,199,117,0.4)';
+  return (
+    <div style={{ position: 'relative' }}>
+      <input
+        type="text"
+        value={value}
+        onChange={e => { onChange(e.target.value); setOpen(true); }}
+        onFocus={() => { clearTimeout(blurTimer.current); setOpen(true); }}
+        onBlur={() => { blurTimer.current = setTimeout(() => setOpen(false), 150); }}
+        placeholder="Pick or type a machine"
+        maxLength={100}
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        style={style}
+      />
+      {show && (
+        <div style={{
+          position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 20,
+          marginTop: '2px', background: style.background, color: style.color,
+          border: `1px solid ${borderColor}`, borderRadius: '6px', overflow: 'hidden',
+        }}>
+          {matches.map((n, i) => (
+            <div
+              key={n.name}
+              onPointerDown={e => e.preventDefault()}
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => { onChange(n.name); setOpen(false); }}
+              style={{
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px',
+                padding: '10px', minHeight: '40px', boxSizing: 'border-box',
+                fontSize: '0.9rem', cursor: 'pointer',
+                borderTop: i === 0 ? 'none' : `0.5px solid ${lineColor}`,
+              }}
+            >
+              <span style={{ wordBreak: 'break-word' }}>{n.name}</span>
+              {n.category && (
+                <span style={{ fontSize: '0.75rem', color: isLight ? '#854F0B' : '#FAC775', whiteSpace: 'nowrap' }}>
+                  {n.category}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, serviceWindows = [], machinery = [], onSaveServiceWindow, onDeleteServiceWindow, calendarSelectedKey, setCalendarSelectedKey, calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty, calendarSaving, calendarSaved, onSave, userRole }) {
   const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -13585,15 +13650,12 @@ return (
                     </div>
 
                     <label style={labelStyle}>Machine *</label>
-                    <input
-                      type="text"
+                    <MachineNameInput
                       value={f.machine}
-                      onChange={e => updateWindowForm({ machine: e.target.value })}
-                      list="machinery-names"
-                      autoComplete="off"
-                      placeholder="Pick or type a machine"
-                      maxLength={100}
+                      onChange={v => updateWindowForm({ machine: v })}
+                      machinery={machinery}
                       style={fieldStyle}
+                      isLight={isLight}
                     />
                     {(() => {
                       const match = findMachine(f.machine);
@@ -14053,16 +14115,13 @@ return (
                               </div>
 
                               <label style={labelStyle}>Machine *</label>
-                              <input
-                                type="text"
-                                value={f.machine}
-                                onChange={e => updateWindowForm({ machine: e.target.value })}
-                                list="machinery-names"
-                                autoComplete="off"
-                                placeholder="Pick or type a machine"
-                                maxLength={100}
-                                style={fieldStyle}
-                              />
+                    <MachineNameInput
+                      value={f.machine}
+                      onChange={v => updateWindowForm({ machine: v })}
+                      machinery={machinery}
+                      style={fieldStyle}
+                      isLight={isLight}
+                    />
                     {(() => {
                       const match = findMachine(f.machine);
                       if (match && match.category) {
@@ -14308,12 +14367,7 @@ return (
               </div>
             );
           })()}
-          <datalist id="machinery-names">
-            {[...new Set(machinery.map(m => (m.name || '').trim()).filter(Boolean))]
-              .sort((a, b) => a.localeCompare(b))
-              .map(name => <option key={name} value={name} />)}
-          </datalist>
-          {getWeeks(expandedMonth).map(w => {
+                  {getWeeks(expandedMonth).map(w => {
             const key = `${viewYear}-${expandedMonth}-${w.weekNum}`;
             const curr = isCurrent(w.start, w.end);
             const farmHasNote = hasFarmNote(key);
