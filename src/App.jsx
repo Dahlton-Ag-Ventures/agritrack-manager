@@ -13507,7 +13507,7 @@ return (
             </div>
           </div>
           {companySwitch}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)', gap: isDesktop ? '10px' : '8px' }}>
             {MONTHS.map((name, mi) => {
               const windowCount = getServiceWindowsForMonth(mi).length;
               const isCurMonth = isCurrentMonth(mi);
@@ -13520,7 +13520,7 @@ return (
                     border: theme === 'light'
                       ? 'none'
                       : (isCurMonth ? '1px solid rgba(16,185,129,0.5)' : '1px solid #1f3355'),
-                    borderRadius: '10px', padding: '8px',
+                    borderRadius: '10px', padding: isDesktop ? '12px' : '8px',
                     background: theme === 'light'
                       ? (isCurMonth ? '#E1F5EE' : '#ffffff')
                       : '#111c30',
@@ -13533,7 +13533,7 @@ return (
                   onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; }}
                   onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '5px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: isDesktop ? '9px' : '5px' }}>
                     <span style={{ fontSize: '0.75rem', fontWeight: '600', color: isCurMonth ? (theme === 'light' ? '#0F6E56' : '#34d399') : textMain }}>
                       {SHORT[mi]}
                     </span>
@@ -13548,9 +13548,9 @@ return (
                     const curr = isCurrent(w.start, w.end);
                     return (
                       <div key={key} style={{
-                        height: '4px', borderRadius: '99px',
+                        height: isDesktop ? '7px' : '4px', borderRadius: '99px',
                         background: curr ? '#9FE1CB' : (theme === 'light' ? '#e5e7eb' : 'rgba(255,255,255,0.1)'),
-                        marginBottom: '3px', overflow: 'hidden', display: 'flex',
+                        marginBottom: isDesktop ? '6px' : '3px', overflow: 'hidden', display: 'flex',
                       }}>
                         {farmHasNote && <div style={{ flex: 1, height: '100%', background: curr ? '#1D9E75' : '#5DCAA5' }} />}
                         {seedHasNote && <div style={{ flex: 1, height: '100%', background: curr ? '#7F77DD' : '#AFA9EC' }} />}
