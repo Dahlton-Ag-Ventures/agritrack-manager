@@ -1,5 +1,6 @@
 // BUILD VERSION: 2026-06-11-v3
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { createClient } from '@supabase/supabase-js';
 import { Plus, Trash2, Package, Truck, Users, AlertCircle, RefreshCw, Edit2, Save, X, LogOut, ChevronDown, Wrench, Mail, Wifi, WifiOff, ShieldCheck } from 'lucide-react';
 
@@ -13764,7 +13765,7 @@ return (
                           );
                         })}
 
-                        {openGroup && (
+                        {openGroup && createPortal(
                           <div
                             onClick={closeSheet}
                             style={{
@@ -13858,7 +13859,8 @@ return (
                                 </button>
                               )}
                             </div>
-                          </div>
+                          </div>,
+                          document.body
                         )}
                       </React.Fragment>
                     );
