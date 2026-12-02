@@ -13394,7 +13394,7 @@ return (
               <div style={{ background: boxBg, borderRadius: '8px', padding: '8px 10px', marginBottom: '10px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                   <span style={{ fontSize: '0.8rem', fontWeight: '600', color: headFg }}>
-                    {f ? (f.id ? 'Edit service window' : 'New service window') : '🔧 Service windows'}
+                    {f ? (f.id ? 'Edit service window' : 'New service window') : 'Service windows'}
                     {!f && monthWindows.length > 0 && (
                       <span style={{ fontWeight: '400', fontSize: '0.75rem' }}>
                         {' '}· {monthWindows.filter(sw => sw.completed_at).length} of {monthWindows.length} done
@@ -13578,7 +13578,7 @@ return (
                               fontSize: '0.75rem', fontWeight: '600', color: headFg,
                               padding: '2px 0 4px', borderBottom: `0.5px solid ${rowBorder}`,
                             }}>
-                              📅 {range} <span style={{ fontWeight: '400' }}>· {group.length}</span>
+                              {range} <span style={{ fontWeight: '400' }}>· {group.length}</span>
                             </div>
                             {[...group]
                               .sort((a, b) => (a.completed_at ? 1 : 0) - (b.completed_at ? 1 : 0))
