@@ -13996,7 +13996,30 @@ return (
                                       · {g.filter(sw => sw.completed_at).length} of {g.length} done
                                     </span>
                                   </div>
-                                  {[...g].sort(doneLast).map(sheetRow)}
+                                  {(() => {
+                                    const byCat = {};
+                                    g.forEach(sw => {
+                                      const c = windowCategory(sw);
+                                      if (!byCat[c]) byCat[c] = [];
+                                      byCat[c].push(sw);
+                                    });
+                                    const cats = Object.keys(byCat).sort((a, b) =>
+                                      (Number(a === 'Uncategorized') - Number(b === 'Uncategorized')) || a.localeCompare(b)
+                                    );
+                                    return cats.map(c => (
+                                      <div key={c}>
+                                        <span style={{
+                                          display: 'inline-block', marginTop: '8px', marginBottom: '2px',
+                                          background: boxBg, color: headFg,
+                                          borderRadius: '4px', padding: '2px 8px',
+                                          fontSize: '0.7rem', fontWeight: '600',
+                                        }}>
+                                          {c} · {byCat[c].length}
+                                        </span>
+                                        {[...byCat[c]].sort(doneLast).map(sheetRow)}
+                                      </div>
+                                    ));
+                                  })()}
                                 </div>
                               ))}
                             </React.Fragment>
