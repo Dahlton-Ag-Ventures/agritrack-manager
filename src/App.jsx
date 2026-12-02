@@ -13501,7 +13501,7 @@ return (
           {companySwitch}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
             {MONTHS.map((name, mi) => {
-              const noteCount = getMonthNoteCount(mi);
+              const windowCount = getServiceWindowsForMonth(mi).length;
               const isCurMonth = isCurrentMonth(mi);
               const weeks = getWeeks(mi);
               return (
@@ -13529,8 +13529,8 @@ return (
                     <span style={{ fontSize: '0.75rem', fontWeight: '600', color: isCurMonth ? (theme === 'light' ? '#0F6E56' : '#34d399') : textMain }}>
                       {SHORT[mi]}
                     </span>
-                    {noteCount > 0 && (
-                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#1D9E75', display: 'inline-block' }} />
+                    {windowCount > 0 && (
+                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#EF9F27', display: 'inline-block' }} />
                     )}
                   </div>
                   {weeks.map(w => {
