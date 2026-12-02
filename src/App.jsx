@@ -4385,13 +4385,13 @@ return (
       badgeColor: '#0F6E56',
       badgeBg: '#E1F5EE',
       accentColor: '#1D9E75',
-      badges: ['Real-time sync', 'Search & sort', 'Mobile friendly', 'Import/Export'],
+           badges: ['Real-time sync', 'Farm calendar', 'Import/Export', 'Roles'],
       features: [
-        { title: 'Real-time sync', desc: 'All changes sync instantly across every device — no manual refresh needed.' },
+        { title: 'Real-time sync on any device', desc: 'Changes sync instantly across phones, tablets, and desktop — each with a layout built for its screen.' },
         { title: 'Search, sort & paginate', desc: 'Every tab has a search bar, sort options, and page size controls to quickly find any record.' },
-        { title: 'Mobile friendly', desc: 'Fully responsive on phones, tablets, and desktop with layouts optimized for each.' },
-        { title: 'Import & export', desc: 'Bulk import inventory, machinery, or service records via CSV. Export any dataset in one click from Settings.' },
-        { title: 'Light & dark mode', desc: 'Switch between light and dark themes in Settings — your preference is saved per device.' },
+        { title: 'Import, export & themes', desc: 'Bulk import or export inventory, machinery, and service records as CSV from Settings. Switch between light and dark mode, saved per device.' },
+        { title: 'Farm calendar', desc: 'Weekly notes for the farm and seed plant, plus monthly service windows with checklists, machine categories, and a full list under See more.' },
+        { title: 'Admin & employee access', desc: 'Employees can see all inventory, machinery, service records, reminders, and the calendar, and can search, sort, filter, and view photos. They can\'t add, edit, delete, or change quantities. Admins can do everything.' },
       ]
     },
     {
@@ -4402,13 +4402,13 @@ return (
       badgeColor: '#0C447C',
       badgeBg: '#E6F1FB',
       accentColor: '#378ADD',
-      badges: ['Stock alerts', 'Quick qty', 'QR labels', 'Photos'],
+      badges: ['Stock alerts', 'Categories', 'Stars & notes', 'QR labels'],
       features: [
-        { title: 'Add & edit items', desc: 'Create entries with photos, part numbers, quantities, and storage locations.' },
-        { title: 'Stock alerts', desc: 'Items at or below minimum quantity show a red Low Stock badge. Overstocked items show in yellow.' },
+        { title: 'Add, edit & stock alerts', desc: 'Create entries with part numbers, quantities, locations, and min/max levels. Low stock shows a red badge, overstock shows yellow.' },
         { title: 'Quick quantity updates', desc: 'Use the + and − buttons directly on any card for fast adjustments without opening an edit form.' },
+        { title: 'Categories, stars & notes', desc: 'Items are grouped by category. Star an item to keep it at the top, and add notes that preview on the card.' },
         { title: 'QR code labels', desc: 'Generate and print a QR label for any item — scanning it opens that item directly in AgriTrack.' },
-        { title: 'Photos', desc: 'Attach a photo to any inventory item and view it full-screen with zoom and pan.' },
+        { title: 'Photos & details', desc: 'Attach a photo and view it full-screen with zoom. On phones, tap a card to see its photo, notes, star, Edit, and Print QR in one sheet.' },
       ]
     },
     {
@@ -4419,13 +4419,13 @@ return (
       badgeColor: '#27500A',
       badgeBg: '#EAF3DE',
       accentColor: '#639922',
-      badges: ['Hours/km', 'Reminders', 'Categories', 'Photos'],
+      badges: ['Hours/km', 'Reminders', 'Safety', 'Categories'],
       features: [
         { title: 'Add & edit machines', desc: 'Register equipment with name, VIN/serial, license plate, category, requirements, and an optional photo.' },
         { title: 'Hours & kilometres', desc: 'Track running totals per machine — the correct metric is assigned automatically based on category.' },
         { title: 'Service reminders', desc: 'Set hour or km intervals for any task. Overdue machines get a red badge on their card automatically.' },
-        { title: 'Category filters', desc: 'Toggle "Show Category Filters" to narrow the machinery list by equipment type instantly.' },
-        { title: 'Service history link', desc: 'Each machine card shows its service record count — click it to jump straight to filtered records.' },
+        { title: 'Safety inspections', desc: 'Heavy trucks and trailers track inspection due dates, with due and overdue alerts on the dashboard.' },
+        { title: 'Filters & service history', desc: 'Filter the list by category with "Show Category Filters", and tap a machine\'s service count to jump to its records.' },
       ]
     },
     {
