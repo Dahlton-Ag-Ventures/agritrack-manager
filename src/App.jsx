@@ -13645,7 +13645,6 @@ return (
                                         <div style={{ fontSize: '0.7rem', color: isLight ? '#0F6E56' : '#5DCAA5', marginTop: '2px' }}>
                                           Done {SHORT[doneDate.getMonth()]} {doneDate.getDate()}, {doneDate.getFullYear()}
                                         </div>
-                                        </div>
                                       )}
                                     </div>
                                   </div>
