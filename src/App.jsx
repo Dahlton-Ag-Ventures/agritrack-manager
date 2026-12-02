@@ -12934,7 +12934,6 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
     return (m && m.category) || sw.category || 'Uncategorized';
   }
   const [openGroupKey, setOpenGroupKey] = React.useState(null);
-  const [sheetExpanded, setSheetExpanded] = React.useState(false);
   const sheetDragRef = React.useRef(null);
   const sheetScrollRef = React.useRef(null);
   const [sheetY, setSheetY] = React.useState(null);
@@ -12971,7 +12970,6 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
   }
 
   function openServiceSheet(key) {
-    setSheetExpanded(false);
     setSheetAnim(false);
     setSheetY(sheetStops().closed);
     setOpenGroupKey(key);
@@ -12986,14 +12984,12 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
     setWindowFormError('');
     if (isDesktop) {
       setOpenGroupKey(null);
-      setSheetExpanded(false);
       return;
     }
     setSheetAnim(true);
     setSheetY(sheetStops().closed);
     setTimeout(() => {
       setOpenGroupKey(null);
-      setSheetExpanded(false);
     }, 300);
   }
 
@@ -13251,7 +13247,6 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
    function openMonth(mi) {
     setExpandedMonth(mi);
     setOpenGroupKey(null);
-    setSheetExpanded(false);
     setView('weeks');
     setWindowForm(null);
     setCalendarSelectedKey(null);
@@ -13810,75 +13805,8 @@ return (
                       .map(group => ({ group, visible: [...group].sort(doneLast).filter(sw => previewIds.has(sw.id)) }))
                       .filter(pg => pg.visible.length > 0);
                     const hasMore = monthWindows.length > 3;
-                    const linkColor = isLight ? '#2563eb' : '#93c5fd';
 
                     const closeSheet = closeServiceSheet;
-
-                    const renderSheetRow = sw => {
-                      const isSeed = sw.company === 'seed_plant';
-                      const isDone = !!sw.completed_at;
-                      const doneDate = isDone ? new Date(sw.completed_at) : null;
-                      const strike = isDone ? 'line-through' : 'none';
-                      return (
-                        <div
-                          key={sw.id}
-                          style={{
-                            display: 'flex', alignItems: 'flex-start', gap: '10px',
-                            padding: '10px 0', borderTop: `0.5px solid ${cardBorder}`,
-                            opacity: isDone ? 0.65 : 1,
-                          }}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => { if (canEdit) toggleWindowDone(sw); }}
-                            aria-label={isDone ? 'Mark as not done' : 'Mark as done'}
-                            style={{
-                              width: '28px', height: '28px', margin: '-4px 0 -4px -4px', padding: 0,
-                              border: 'none', background: 'transparent', flexShrink: 0,
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              cursor: canEdit ? 'pointer' : 'default',
-                            }}
-                          >
-                            <span style={{
-                              width: '20px', height: '20px', boxSizing: 'border-box', borderRadius: '5px',
-                              border: `1.5px solid ${isDone ? '#1D9E75' : (isLight ? '#BA7517' : 'rgba(250,199,117,0.6)')}`,
-                              background: isDone ? '#1D9E75' : (isLight ? '#ffffff' : 'transparent'),
-                              color: '#ffffff', fontSize: '13px', fontWeight: '700', lineHeight: 1,
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            }}>
-                              {isDone ? '✓' : ''}
-                            </span>
-                          </button>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
-                              {companyView === 'both' && (
-                                <span style={{
-                                  background: isSeed ? '#EEEDFE' : '#E1F5EE',
-                                  color: isSeed ? '#3C3489' : '#085041',
-                                  borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600',
-                                  padding: '1px 6px', whiteSpace: 'nowrap', flexShrink: 0,
-                                }}>
-                                  {isSeed ? 'Seed' : 'Farm'}
-                                </span>
-                              )}
-                              <span style={{ fontWeight: '600', fontSize: '0.9rem', wordBreak: 'break-word', textDecoration: strike }}>
-                                {sw.machine}
-                              </span>
-                            </div>
-                            {sw.description && (
-                              <div style={{ fontSize: '0.8rem', color: textSub, marginTop: '2px', wordBreak: 'break-word', textDecoration: strike }}>
-                                {sw.description}
-                              </div>
-                            )}
-                            {isDone && (
-                              <div style={{ fontSize: '0.7rem', color: isLight ? '#0F6E56' : '#5DCAA5', marginTop: '2px' }}>
-                                Done {SHORT[doneDate.getMonth()]} {doneDate.getDate()}, {doneDate.getFullYear()}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    };
 
                     return (
                       <React.Fragment>
