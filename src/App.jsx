@@ -13553,83 +13553,105 @@ return (
                 ) : monthWindows.length === 0 ? (
                   <div style={{ fontSize: '0.75rem', color: rowFg }}>None this month</div>
                               ) : (
-                  [...monthWindows]
-                    .sort((a, b) => (a.completed_at ? 1 : 0) - (b.completed_at ? 1 : 0))
-                    .map((sw, i) => {
-                    const wraps = sw.start_month > sw.end_month;
-                    const range = wraps
-                      ? `${SHORT[sw.start_month]} ${sw.year} → ${SHORT[sw.end_month]} ${sw.year + 1}`
-                      : (sw.start_month === sw.end_month
-                          ? SHORT[sw.start_month]
-                          : `${SHORT[sw.start_month]} → ${SHORT[sw.end_month]}`);
-                    const isSeed = sw.company === 'seed_plant';
-                    const isDone = !!sw.completed_at;
-                    const doneDate = isDone ? new Date(sw.completed_at) : null;
-                    const strike = isDone ? 'line-through' : 'none';
-                    return (
-                      <div
-                        key={sw.id}
-                        onClick={canEdit ? () => openEditWindowForm(sw) : undefined}
-                        title={canEdit ? 'Tap to edit' : undefined}
-                        style={{
-                          display: 'flex', alignItems: 'flex-start', gap: '8px',
-                          padding: '5px 0', fontSize: '0.8rem', color: rowFg,
-                          borderTop: i === 0 ? 'none' : `0.5px solid ${rowBorder}`,
-                          cursor: canEdit ? 'pointer' : 'default',
-                          opacity: isDone ? 0.65 : 1,
-                        }}
-                      >
-                        <button
-                          type="button"
-                          onClick={e => { e.stopPropagation(); if (canEdit) toggleWindowDone(sw); }}
-                          aria-label={isDone ? 'Mark as not done' : 'Mark as done'}
-                          title={canEdit ? (isDone ? 'Mark as not done' : 'Mark as done') : undefined}
-                          style={{
-                            width: '28px', height: '28px', margin: '-4px 0 -4px -4px', padding: 0,
-                            border: 'none', background: 'transparent', flexShrink: 0,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            cursor: canEdit ? 'pointer' : 'default',
-                          }}
-                        >
-                          <span style={{
-                            width: '20px', height: '20px', boxSizing: 'border-box', borderRadius: '5px',
-                            border: `1.5px solid ${isDone ? '#1D9E75' : (isLight ? '#BA7517' : 'rgba(250,199,117,0.6)')}`,
-                            background: isDone ? '#1D9E75' : (isLight ? '#ffffff' : 'transparent'),
-                            color: '#ffffff', fontSize: '13px', fontWeight: '700', lineHeight: 1,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          }}>
-                            {isDone ? '✓' : ''}
-                          </span>
-                        </button>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
-                            {companyView === 'both' && (
-                              <span style={{
-                                background: isSeed ? '#EEEDFE' : '#E1F5EE',
-                                color: isSeed ? '#3C3489' : '#085041',
-                                borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600',
-                                padding: '1px 6px', whiteSpace: 'nowrap', flexShrink: 0,
-                              }}>
-                                {isSeed ? 'Seed' : 'Farm'}
-                              </span>
-                            )}
-                            <span style={{ fontWeight: '600', wordBreak: 'break-word', textDecoration: strike }}>{sw.machine}</span>
-                            {sw.description && (
-                              <span style={{ wordBreak: 'break-word', textDecoration: strike }}>— {sw.description}</span>
-                            )}
-                          </div>
-                          {isDone && (
-                            <div style={{ fontSize: '0.7rem', color: isLight ? '#0F6E56' : '#5DCAA5', marginTop: '2px' }}>
-                              Done {SHORT[doneDate.getMonth()]} {doneDate.getDate()}, {doneDate.getFullYear()}
+                                 (() => {
+                    const startKey = w => w.year * 12 + w.start_month;
+                    const endKey = w => w.year * 12 + w.end_month + (w.start_month > w.end_month ? 12 : 0);
+                    const groups = {};
+                    monthWindows.forEach(sw => {
+                      const gKey = `${sw.year}-${sw.start_month}-${sw.end_month}`;
+                      if (!groups[gKey]) groups[gKey] = [];
+                      groups[gKey].push(sw);
+                    });
+                    return Object.values(groups)
+                      .sort((a, b) => (startKey(a[0]) - startKey(b[0])) || (endKey(a[0]) - endKey(b[0])))
+                      .map((group, gi) => {
+                        const first = group[0];
+                        const wraps = first.start_month > first.end_month;
+                        const range = wraps
+                          ? `${SHORT[first.start_month]} ${first.year} – ${SHORT[first.end_month]} ${first.year + 1}`
+                          : (first.start_month === first.end_month
+                              ? `${SHORT[first.start_month]} ${first.year}`
+                              : `${SHORT[first.start_month]} – ${SHORT[first.end_month]} ${first.year}`);
+                        return (
+                          <div key={`${first.year}-${first.start_month}-${first.end_month}`} style={{ marginTop: gi === 0 ? '2px' : '10px' }}>
+                            <div style={{
+                              fontSize: '0.75rem', fontWeight: '600', color: headFg,
+                              padding: '2px 0 4px', borderBottom: `0.5px solid ${rowBorder}`,
+                            }}>
+                              📅 {range} <span style={{ fontWeight: '400' }}>· {group.length}</span>
                             </div>
-                          )}
-                        </div>
-                        <span style={{ flexShrink: 0, whiteSpace: 'nowrap', fontSize: '0.75rem', paddingTop: '1px' }}>
-                          {range}
-                        </span>
-                      </div>
-                    );
-                  })
+                            {[...group]
+                              .sort((a, b) => (a.completed_at ? 1 : 0) - (b.completed_at ? 1 : 0))
+                              .map((sw, i) => {
+                                const isSeed = sw.company === 'seed_plant';
+                                const isDone = !!sw.completed_at;
+                                const doneDate = isDone ? new Date(sw.completed_at) : null;
+                                const strike = isDone ? 'line-through' : 'none';
+                                return (
+                                  <div
+                                    key={sw.id}
+                                    onClick={canEdit ? () => openEditWindowForm(sw) : undefined}
+                                    title={canEdit ? 'Tap to edit' : undefined}
+                                    style={{
+                                      display: 'flex', alignItems: 'flex-start', gap: '8px',
+                                      padding: '5px 0', fontSize: '0.8rem', color: rowFg,
+                                      borderTop: i === 0 ? 'none' : `0.5px solid ${rowBorder}`,
+                                      cursor: canEdit ? 'pointer' : 'default',
+                                      opacity: isDone ? 0.65 : 1,
+                                    }}
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={e => { e.stopPropagation(); if (canEdit) toggleWindowDone(sw); }}
+                                      aria-label={isDone ? 'Mark as not done' : 'Mark as done'}
+                                      title={canEdit ? (isDone ? 'Mark as not done' : 'Mark as done') : undefined}
+                                      style={{
+                                        width: '28px', height: '28px', margin: '-4px 0 -4px -4px', padding: 0,
+                                        border: 'none', background: 'transparent', flexShrink: 0,
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                        cursor: canEdit ? 'pointer' : 'default',
+                                      }}
+                                    >
+                                      <span style={{
+                                        width: '20px', height: '20px', boxSizing: 'border-box', borderRadius: '5px',
+                                        border: `1.5px solid ${isDone ? '#1D9E75' : (isLight ? '#BA7517' : 'rgba(250,199,117,0.6)')}`,
+                                        background: isDone ? '#1D9E75' : (isLight ? '#ffffff' : 'transparent'),
+                                        color: '#ffffff', fontSize: '13px', fontWeight: '700', lineHeight: 1,
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                      }}>
+                                        {isDone ? '✓' : ''}
+                                      </span>
+                                    </button>
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+                                        {companyView === 'both' && (
+                                          <span style={{
+                                            background: isSeed ? '#EEEDFE' : '#E1F5EE',
+                                            color: isSeed ? '#3C3489' : '#085041',
+                                            borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600',
+                                            padding: '1px 6px', whiteSpace: 'nowrap', flexShrink: 0,
+                                          }}>
+                                            {isSeed ? 'Seed' : 'Farm'}
+                                          </span>
+                                        )}
+                                        <span style={{ fontWeight: '600', wordBreak: 'break-word', textDecoration: strike }}>{sw.machine}</span>
+                                        {sw.description && (
+                                          <span style={{ wordBreak: 'break-word', textDecoration: strike }}>— {sw.description}</span>
+                                        )}
+                                      </div>
+                                      {isDone && (
+                                        <div style={{ fontSize: '0.7rem', color: isLight ? '#0F6E56' : '#5DCAA5', marginTop: '2px' }}>
+                                          Done {SHORT[doneDate.getMonth()]} {doneDate.getDate()}, {doneDate.getFullYear()}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                          </div>
+                        );
+                      });
+                  })()
                 )}
               </div>
             );
