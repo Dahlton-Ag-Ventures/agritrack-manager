@@ -4289,7 +4289,7 @@ return (
 
       {/* Service + Calendar panels */}
       {isDesktop ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: '14px', alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '14px', alignItems: 'start' }}>
           <div style={{
             borderRadius: '16px',
             background: theme === 'light' ? '#ffffff' : 'linear-gradient(160deg, #13233d, #0f1a2e)',
@@ -14796,9 +14796,9 @@ return (
         ];
 
         return (
-          <>
+          <div style={isDesktop ? { display: 'grid', gridTemplateColumns: 'minmax(0, 360px) minmax(0, 1fr)', gap: 16, alignItems: 'start' } : undefined}>
             {/* Ring tiles */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginBottom: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginBottom: isDesktop ? 0 : 14 }}>
               {ringTiles.map(t => (
                 <div key={t.key} style={{
                   background: isDark ? '#111c30' : '#ffffff',
@@ -14832,6 +14832,7 @@ return (
             </div>
 
             {/* Reminder rows — overdue + due soon */}
+            <div style={isDesktop ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 10 } : undefined}>
             {sorted.filter(r => r.priority !== 'upcoming').map(r => {
               const isOverdue = r.priority === 'overdue';
               const badgeBg = isOverdue
@@ -14888,7 +14889,8 @@ return (
                 </div>
               );
             })}
-          </>
+            </div>
+          </div>
         );
       })()}
       {/* Upcoming count hint when all clear */}
