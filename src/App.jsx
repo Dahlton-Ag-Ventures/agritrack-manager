@@ -13589,7 +13589,9 @@ return (
                       type="text"
                       value={f.machine}
                       onChange={e => updateWindowForm({ machine: e.target.value })}
-                      placeholder="Combine"
+                      list="machinery-names"
+                      autoComplete="off"
+                      placeholder="Pick or type a machine"
                       maxLength={100}
                       style={fieldStyle}
                     />
@@ -14058,7 +14060,9 @@ return (
                                 type="text"
                                 value={f.machine}
                                 onChange={e => updateWindowForm({ machine: e.target.value })}
-                                placeholder="Combine"
+                                list="machinery-names"
+                                autoComplete="off"
+                                placeholder="Pick or type a machine"
                                 maxLength={100}
                                 style={fieldStyle}
                               />
@@ -14310,6 +14314,11 @@ return (
               </div>
             );
           })()}
+          <datalist id="machinery-names">
+            {[...new Set(machinery.map(m => (m.name || '').trim()).filter(Boolean))]
+              .sort((a, b) => a.localeCompare(b))
+              .map(name => <option key={name} value={name} />)}
+          </datalist>
           {getWeeks(expandedMonth).map(w => {
             const key = `${viewYear}-${expandedMonth}-${w.weekNum}`;
             const curr = isCurrent(w.start, w.end);
