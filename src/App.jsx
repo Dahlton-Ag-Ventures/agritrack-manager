@@ -12857,6 +12857,17 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
   const [windowForm, setWindowForm] = React.useState(null);
   const [windowFormError, setWindowFormError] = React.useState('');
   const [windowSaving, setWindowSaving] = React.useState(false);
+
+  function findMachine(name) {
+    const key = (name || '').trim().toLowerCase();
+    if (!key) return null;
+    return machinery.find(m => (m.name || '').trim().toLowerCase() === key) || null;
+  }
+
+  function windowCategory(sw) {
+    const m = findMachine(sw.machine);
+    return (m && m.category) || sw.category || 'Uncategorized';
+  }
   const [openGroupKey, setOpenGroupKey] = React.useState(null);
   const [sheetExpanded, setSheetExpanded] = React.useState(false);
   const sheetDragRef = React.useRef(null);
@@ -12986,6 +12997,7 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
       company: companyView === 'seed_plant' ? 'seed_plant' : 'farm',
       machine: '',
       description: '',
+      category: '',
       fromMonth: expandedMonth, fromYear: viewYear,
       toMonth: expandedMonth, toYear: viewYear,
     });
@@ -12999,6 +13011,7 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
       company: sw.company,
       machine: sw.machine || '',
       description: sw.description || '',
+      category: sw.category || '',
       fromMonth: sw.start_month, fromYear: sw.year,
       toMonth: sw.end_month, toYear: wraps ? sw.year + 1 : sw.year,
     });
@@ -13041,6 +13054,7 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
         end_month: windowForm.toMonth,
         machine: windowForm.machine,
         description: windowForm.description,
+        category: findMachine(windowForm.machine)?.category ? null : (windowForm.category || null),
       });
       setWindowForm(null);
     } catch (err) {
@@ -13579,7 +13593,33 @@ return (
                       maxLength={100}
                       style={fieldStyle}
                     />
-
+                    {(() => {
+                      const match = findMachine(f.machine);
+                      if (match && match.category) {
+                        return (
+                          <div style={{ fontSize: '0.75rem', marginTop: '4px', color: isLight ? '#0F6E56' : '#5DCAA5' }}>
+                            Matched in Machinery: {match.category}
+                          </div>
+                        );
+                      }
+                      if (!f.machine.trim()) return null;
+                      return (
+                        <React.Fragment>
+                          <div style={{ fontSize: '0.75rem', marginTop: '4px', color: rowFg }}>
+                            {match ? 'In Machinery but has no category. Pick one:' : 'Not in Machinery. Pick a category:'}
+                          </div>
+                          <label style={labelStyle}>Category</label>
+                          <select
+                            value={f.category || ''}
+                            onChange={e => updateWindowForm({ category: e.target.value })}
+                            style={fieldStyle}
+                          >
+                            <option value="">Uncategorized</option>
+                            {MACHINERY_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                        </React.Fragment>
+                      );
+                    })()}
                     <label style={labelStyle}>Service (optional)</label>
                     <input
                       type="text"
@@ -13999,7 +14039,33 @@ return (
                                 maxLength={100}
                                 style={fieldStyle}
                               />
-
+                    {(() => {
+                      const match = findMachine(f.machine);
+                      if (match && match.category) {
+                        return (
+                          <div style={{ fontSize: '0.75rem', marginTop: '4px', color: isLight ? '#0F6E56' : '#5DCAA5' }}>
+                            Matched in Machinery: {match.category}
+                          </div>
+                        );
+                      }
+                      if (!f.machine.trim()) return null;
+                      return (
+                        <React.Fragment>
+                          <div style={{ fontSize: '0.75rem', marginTop: '4px', color: rowFg }}>
+                            {match ? 'In Machinery but has no category. Pick one:' : 'Not in Machinery. Pick a category:'}
+                          </div>
+                          <label style={labelStyle}>Category</label>
+                          <select
+                            value={f.category || ''}
+                            onChange={e => updateWindowForm({ category: e.target.value })}
+                            style={fieldStyle}
+                          >
+                            <option value="">Uncategorized</option>
+                            {MACHINERY_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                        </React.Fragment>
+                      );
+                    })()}
                               <label style={labelStyle}>Service (optional)</label>
                               <input
                                 type="text"
