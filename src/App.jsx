@@ -12860,6 +12860,30 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
   const sheetScrollRef = React.useRef(null);
   const [sheetY, setSheetY] = React.useState(null);
   const [sheetAnim, setSheetAnim] = React.useState(true);
+  const [sheetEditing, setSheetEditing] = React.useState(false);
+  const sheetListScrollTopRef = React.useRef(0);
+
+  function openSheetEdit(sw) {
+    if (userRole === 'employee') return;
+    if (sheetScrollRef.current) sheetListScrollTopRef.current = sheetScrollRef.current.scrollTop;
+    setSheetEditing(true);
+    openEditWindowForm(sw);
+    if (!isDesktop) {
+      setSheetAnim(true);
+      setSheetY(0);
+    }
+    requestAnimationFrame(() => {
+      if (sheetScrollRef.current) sheetScrollRef.current.scrollTop = 0;
+    });
+  }
+
+  React.useEffect(() => {
+    if (windowForm || !sheetEditing) return;
+    setSheetEditing(false);
+    requestAnimationFrame(() => {
+      if (sheetScrollRef.current) sheetScrollRef.current.scrollTop = sheetListScrollTopRef.current;
+    });
+  }, [windowForm, sheetEditing]);
 
   function sheetStops() {
     const vh = window.innerHeight;
@@ -12879,6 +12903,8 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
   }
 
   function closeServiceSheet() {
+    setWindowForm(null);
+    setWindowFormError('');
     if (isDesktop) {
       setOpenGroupKey(null);
       setSheetExpanded(false);
@@ -13492,7 +13518,7 @@ return (
               <div style={{ background: boxBg, borderRadius: '8px', padding: '8px 10px', marginBottom: '10px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                   <span style={{ fontSize: '0.8rem', fontWeight: '600', color: headFg }}>
-                    {f ? (f.id ? 'Edit service window' : 'New service window') : 'Service windows'}
+                    {f && !sheetEditing ? (f.id ? 'Edit service window' : 'New service window') : 'Service windows'}
                     {!f && monthWindows.length > 0 && (
                       <span style={{ fontWeight: '400', fontSize: '0.75rem' }}>
                         {' '}· {monthWindows.filter(sw => sw.completed_at).length} of {monthWindows.length} done
@@ -13515,7 +13541,7 @@ return (
                   )}
                 </div>
 
-                {f ? (
+                {f && !sheetEditing ? (
                   <div>
                     <span style={labelStyle}>Company</span>
                     <div style={{ display: 'flex', borderRadius: '6px', overflow: 'hidden', border: `1px solid ${fieldBorder}` }}>
@@ -13845,140 +13871,346 @@ return (
                             See more
                           </button>
                         )}
-                                               {openGroup && createPortal(
-                          isDesktop ? (
-                            <div
-                              onClick={closeSheet}
-                              style={{
-                                position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2000,
-                                background: 'rgba(0,0,0,0.5)',
-                                display: 'flex', justifyContent: 'center', alignItems: 'center',
-                                padding: '24px',
-                              }}
-                            >
+                                                                {openGroup && createPortal((() => {
+                          const editing = sheetEditing && !!f;
+                          const backToList = () => { setWindowForm(null); setWindowFormError(''); };
+
+                          const sheetRow = sw => {
+                            const isSeed = sw.company === 'seed_plant';
+                            const isDone = !!sw.completed_at;
+                            const doneDate = isDone ? new Date(sw.completed_at) : null;
+                            const strike = isDone ? 'line-through' : 'none';
+                            return (
                               <div
-                                onClick={e => e.stopPropagation()}
+                                key={sw.id}
+                                onClick={canEdit ? () => openSheetEdit(sw) : undefined}
                                 style={{
-                                  width: '100%', maxWidth: '480px', maxHeight: '80vh', overflowY: 'auto',
-                                  background: cardBg, color: textMain, borderRadius: '16px',
-                                  padding: '18px 20px', boxSizing: 'border-box',
+                                  display: 'flex', alignItems: 'flex-start', gap: '10px',
+                                  padding: '10px 0', borderTop: `0.5px solid ${cardBorder}`,
+                                  opacity: isDone ? 0.65 : 1,
+                                  cursor: canEdit ? 'pointer' : 'default',
                                 }}
                               >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                  <h3 style={{ flex: 1, margin: 0, fontSize: '1.1rem' }}>
-                                    {sheetExpanded ? 'All service windows' : 'Service windows'}
-                                  </h3>
+                                <button
+                                  type="button"
+                                  onClick={e => { e.stopPropagation(); if (canEdit) toggleWindowDone(sw); }}
+                                  aria-label={isDone ? 'Mark as not done' : 'Mark as done'}
+                                  style={{
+                                    width: '28px', height: '28px', margin: '-4px 0 -4px -4px', padding: 0,
+                                    border: 'none', background: 'transparent', flexShrink: 0,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    cursor: canEdit ? 'pointer' : 'default',
+                                  }}
+                                >
+                                  <span style={{
+                                    width: '20px', height: '20px', boxSizing: 'border-box', borderRadius: '5px',
+                                    border: `1.5px solid ${isDone ? '#1D9E75' : (isLight ? '#BA7517' : 'rgba(250,199,117,0.6)')}`,
+                                    background: isDone ? '#1D9E75' : (isLight ? '#ffffff' : 'transparent'),
+                                    color: '#ffffff', fontSize: '13px', fontWeight: '700', lineHeight: 1,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  }}>
+                                    {isDone ? '✓' : ''}
+                                  </span>
+                                </button>
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+                                    {companyView === 'both' && (
+                                      <span style={{
+                                        background: isSeed ? '#EEEDFE' : '#E1F5EE',
+                                        color: isSeed ? '#3C3489' : '#085041',
+                                        borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600',
+                                        padding: '1px 6px', whiteSpace: 'nowrap', flexShrink: 0,
+                                      }}>
+                                        {isSeed ? 'Seed' : 'Farm'}
+                                      </span>
+                                    )}
+                                    <span style={{ fontWeight: '600', fontSize: '0.9rem', wordBreak: 'break-word', textDecoration: strike }}>
+                                      {sw.machine}
+                                    </span>
+                                  </div>
+                                  {sw.description && (
+                                    <div style={{ fontSize: '0.8rem', color: textSub, marginTop: '2px', wordBreak: 'break-word', textDecoration: strike }}>
+                                      {sw.description}
+                                    </div>
+                                  )}
+                                  {isDone && (
+                                    <div style={{ fontSize: '0.7rem', color: isLight ? '#0F6E56' : '#5DCAA5', marginTop: '2px' }}>
+                                      Done {SHORT[doneDate.getMonth()]} {doneDate.getDate()}, {doneDate.getFullYear()}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          };
+
+                          const groupList = (
+                            <React.Fragment>
+                              {sortedGroups.map((g, gi) => (
+                                <div key={groupKeyOf(g[0])}>
+                                  <div style={{ fontSize: '0.8rem', fontWeight: '600', color: textMain, padding: gi === 0 ? '10px 0 4px' : '16px 0 4px' }}>
+                                    {rangeOf(g[0])}{' '}
+                                    <span style={{ fontWeight: '400', color: textSub }}>
+                                      · {g.filter(sw => sw.completed_at).length} of {g.length} done
+                                    </span>
+                                  </div>
+                                  {[...g].sort(doneLast).map(sheetRow)}
+                                </div>
+                              ))}
+                            </React.Fragment>
+                          );
+
+                          const editForm = editing ? (
+                            <div style={{ background: boxBg, borderRadius: '8px', padding: '8px 10px', marginTop: '10px' }}>
+                              <span style={{ fontSize: '0.8rem', fontWeight: '600', color: headFg }}>Edit service window</span>
+
+                              <span style={labelStyle}>Company</span>
+                              <div style={{ display: 'flex', borderRadius: '6px', overflow: 'hidden', border: `1px solid ${fieldBorder}` }}>
+                                {[['farm', 'Farm', '#E1F5EE', '#085041'], ['seed_plant', 'Seed Plant', '#EEEDFE', '#3C3489']].map(([value, label, bg, fg], i) => {
+                                  const active = f.company === value;
+                                  return (
+                                    <button
+                                      key={value}
+                                      type="button"
+                                      onClick={() => updateWindowForm({ company: value })}
+                                      style={{
+                                        flex: 1, minWidth: 0, minHeight: '36px', border: 'none',
+                                        borderLeft: i === 0 ? 'none' : `1px solid ${fieldBorder}`,
+                                        background: active ? bg : fieldStyle.background,
+                                        color: active ? fg : (isLight ? '#854F0B' : '#9ca3af'),
+                                        fontWeight: active ? '600' : '400', fontSize: '0.8rem',
+                                        cursor: 'pointer', whiteSpace: 'nowrap',
+                                      }}
+                                    >
+                                      {label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              <label style={labelStyle}>Machine *</label>
+                              <input
+                                type="text"
+                                value={f.machine}
+                                onChange={e => updateWindowForm({ machine: e.target.value })}
+                                placeholder="Combine"
+                                maxLength={100}
+                                style={fieldStyle}
+                              />
+
+                              <label style={labelStyle}>Service (optional)</label>
+                              <input
+                                type="text"
+                                value={f.description}
+                                onChange={e => updateWindowForm({ description: e.target.value })}
+                                placeholder="Full service, belts, bearings"
+                                maxLength={200}
+                                style={fieldStyle}
+                              />
+
+                              <span style={labelStyle}>From</span>
+                              <div style={{ display: 'flex', gap: '6px' }}>
+                                <select
+                                  value={f.fromMonth}
+                                  onChange={e => updateWindowForm({ fromMonth: Number(e.target.value) })}
+                                  style={{ ...fieldStyle, flex: 3 }}
+                                >
+                                  {SHORT.map((m, i) => <option key={m} value={i}>{m}</option>)}
+                                </select>
+                                <select
+                                  value={f.fromYear}
+                                  onChange={e => updateWindowForm({ fromYear: Number(e.target.value) })}
+                                  style={{ ...fieldStyle, flex: 2 }}
+                                >
+                                  {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
+                                </select>
+                              </div>
+
+                              <span style={labelStyle}>To</span>
+                              <div style={{ display: 'flex', gap: '6px' }}>
+                                <select
+                                  value={f.toMonth}
+                                  onChange={e => updateWindowForm({ toMonth: Number(e.target.value) })}
+                                  style={{ ...fieldStyle, flex: 3, borderColor: dateProblem ? '#E24B4A' : fieldBorder }}
+                                >
+                                  {SHORT.map((m, i) => <option key={m} value={i}>{m}</option>)}
+                                </select>
+                                <select
+                                  value={f.toYear}
+                                  onChange={e => updateWindowForm({ toYear: Number(e.target.value) })}
+                                  style={{ ...fieldStyle, flex: 2, borderColor: dateProblem ? '#E24B4A' : fieldBorder }}
+                                >
+                                  {[f.fromYear, f.fromYear + 1].map(y => <option key={y} value={y}>{y}</option>)}
+                                </select>
+                              </div>
+
+                              <div style={{ fontSize: '0.75rem', marginTop: '6px', color: (windowFormError || dateProblem) ? errorColor : rowFg }}>
+                                {windowFormError || dateProblem || `${months} month${months !== 1 ? 's' : ''} · ${SHORT[f.fromMonth]} ${f.fromYear} → ${SHORT[f.toMonth]} ${f.toYear}`}
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '10px' }}>
+                                {f.id && (
                                   <button
                                     type="button"
-                                    onClick={closeSheet}
-                                    aria-label="Close"
+                                    onClick={handleDeleteWindow}
+                                    disabled={windowSaving}
                                     style={{
-                                      background: 'none', border: 'none', padding: '6px',
-                                      fontSize: '1.2rem', lineHeight: 1, cursor: 'pointer', color: textSub,
+                                      background: 'transparent', color: errorColor,
+                                      border: `1px solid ${isLight ? '#E24B4A' : 'rgba(240,149,149,0.5)'}`,
+                                      borderRadius: '6px', padding: '6px 12px', minHeight: '34px',
+                                      fontSize: '0.8rem', cursor: windowSaving ? 'default' : 'pointer',
                                     }}
                                   >
-                                    ✕
+                                    Delete
+                                  </button>
+                                )}
+                                <div style={{ marginLeft: 'auto', display: 'flex', gap: '6px' }}>
+                                  <button
+                                    type="button"
+                                    onClick={backToList}
+                                    disabled={windowSaving}
+                                    style={{
+                                      background: 'transparent', color: headFg,
+                                      border: `1px solid ${isLight ? '#BA7517' : 'rgba(250,199,117,0.5)'}`,
+                                      borderRadius: '6px', padding: '6px 12px', minHeight: '34px',
+                                      fontSize: '0.8rem', cursor: windowSaving ? 'default' : 'pointer',
+                                    }}
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={handleSaveWindow}
+                                    disabled={windowSaving}
+                                    style={{
+                                      background: '#BA7517', color: '#ffffff', border: 'none',
+                                      borderRadius: '6px', padding: '6px 14px', minHeight: '34px',
+                                      fontSize: '0.8rem', fontWeight: '600',
+                                      opacity: windowSaving ? 0.6 : 1,
+                                      cursor: windowSaving ? 'default' : 'pointer',
+                                    }}
+                                  >
+                                    {windowSaving ? 'Saving...' : 'Save'}
                                   </button>
                                 </div>
-                                                             <div style={{ height: '8px' }} />
-                                {sortedGroups.map(g => (
-                                  <div key={groupKeyOf(g[0])} style={{ marginBottom: '12px' }}>
-                                    <div style={{ fontSize: '0.8rem', fontWeight: '600', color: textMain, padding: '6px 0 4px' }}>
-                                      {rangeOf(g[0])}{' '}
-                                      <span style={{ fontWeight: '400', color: textSub }}>
-                                        · {g.filter(sw => sw.completed_at).length} of {g.length} done
-                                      </span>
-                                    </div>
-                                    {[...g].sort(doneLast).map(renderSheetRow)}
-                                  </div>
-                                ))}
                               </div>
                             </div>
-                          ) : (() => {
-                            const s = sheetStops();
-                            const y = sheetY === null ? s.closed : sheetY;
-                            const isFull = y <= 1;
-                            const dim = y <= s.peek ? 0.5 : Math.max(0, 0.5 * (1 - (y - s.peek) / (s.closed - s.peek)));
-                            const otherGroups = sortedGroups.filter(g => g !== openGroup);
+                          ) : null;
+
+                          const headerRow = (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              {editing ? (
+                                <button
+                                  type="button"
+                                  onClick={backToList}
+                                  style={{
+                                    flex: 1, textAlign: 'left', background: 'none', border: 'none',
+                                    padding: '6px 0', fontSize: '0.9rem', color: textSub, cursor: 'pointer',
+                                  }}
+                                >
+                                  ‹ Back to list
+                                </button>
+                              ) : (
+                                <h3 style={{ flex: 1, margin: 0, fontSize: '1.1rem' }}>Service windows</h3>
+                              )}
+                              <button
+                                type="button"
+                                onClick={closeSheet}
+                                aria-label="Close"
+                                style={{
+                                  background: 'none', border: 'none', padding: '6px',
+                                  fontSize: '1.2rem', lineHeight: 1, cursor: 'pointer',
+                                  touchAction: 'manipulation', color: textSub,
+                                }}
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          );
+
+                          if (isDesktop) {
                             return (
                               <div
                                 onClick={closeSheet}
                                 style={{
                                   position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2000,
-                                  background: `rgba(0,0,0,${dim})`,
-                                  transition: sheetAnim ? 'background 0.3s ease' : 'none',
-                                  touchAction: 'none',
+                                  background: 'rgba(0,0,0,0.5)',
+                                  display: 'flex', justifyContent: 'center', alignItems: 'center',
+                                  padding: '24px',
                                 }}
                               >
                                 <div
+                                  ref={sheetScrollRef}
                                   onClick={e => e.stopPropagation()}
-                                  onTouchStart={onSheetTouchStart}
-                                  onTouchMove={onSheetTouchMove}
-                                  onTouchEnd={onSheetTouchEnd}
-                                  onTouchCancel={onSheetTouchEnd}
                                   style={{
-                                    position: 'absolute', left: 0, right: 0, bottom: 0,
-                                    height: `${s.h}px`,
-                                    transform: `translateY(${y}px)`,
-                                    transition: sheetAnim ? 'transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none',
-                                    background: cardBg, color: textMain,
-                                    borderTopLeftRadius: '16px', borderTopRightRadius: '16px',
-                                    display: 'flex', flexDirection: 'column',
-                                    boxSizing: 'border-box', overflow: 'hidden',
+                                    width: '100%', maxWidth: '480px', maxHeight: '80vh', overflowY: 'auto',
+                                    background: cardBg, color: textMain, borderRadius: '16px',
+                                    padding: '18px 20px', boxSizing: 'border-box',
                                   }}
                                 >
-                                  <div style={{ paddingTop: '12px', paddingLeft: '16px', paddingRight: '16px', flexShrink: 0, touchAction: 'none' }}>
-                                    <div
-                                      onClick={() => { setSheetAnim(true); setSheetY(isFull ? s.peek : s.full); }}
-                                      style={{ paddingBottom: '12px', cursor: 'pointer' }}
-                                    >
-                                      <div style={{ width: '40px', height: '4px', borderRadius: '999px', background: cardBorder, margin: '0 auto' }} />
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                      <h3 style={{ flex: 1, margin: 0, fontSize: '1.1rem' }}>Service windows</h3>
-                                      <button
-                                        type="button"
-                                        onClick={closeSheet}
-                                        aria-label="Close"
-                                        style={{
-                                          background: 'none', border: 'none', padding: '6px',
-                                          fontSize: '1.2rem', lineHeight: 1, cursor: 'pointer',
-                                          touchAction: 'manipulation', color: textSub,
-                                        }}
-                                      >
-                                        ✕
-                                      </button>
-                                    </div>
-                                  </div>
-                                  <div
-                                    ref={sheetScrollRef}
-                                    style={{
-                                      flex: 1, minHeight: 0,
-                                      overflowY: isFull ? 'auto' : 'hidden',
-                                      touchAction: isFull ? 'pan-y' : 'none',
-                                      overscrollBehavior: 'contain',
-                                      paddingLeft: '16px', paddingRight: '16px',
-                                      paddingBottom: 'calc(16px + env(safe-area-inset-bottom))',
-                                    }}
-                                  >
-                                                                       {sortedGroups.map((g, gi) => (
-                                      <div key={groupKeyOf(g[0])}>
-                                        <div style={{ fontSize: '0.8rem', fontWeight: '600', color: textMain, padding: gi === 0 ? '10px 0 4px' : '16px 0 4px' }}>
-                                          {rangeOf(g[0])}{' '}
-                                          <span style={{ fontWeight: '400', color: textSub }}>
-                                            · {g.filter(sw => sw.completed_at).length} of {g.length} done
-                                          </span>
-                                        </div>
-                                        {[...g].sort(doneLast).map(renderSheetRow)}
-                                      </div>
-                                    ))}
-                                  </div>
+                                  {headerRow}
+                                  {editing ? editForm : groupList}
                                 </div>
                               </div>
                             );
-                          })(),
-                          document.body
-                        )}
+                          }
+
+                          const s = sheetStops();
+                          const y = sheetY === null ? s.closed : sheetY;
+                          const isFull = y <= 1;
+                          const dim = y <= s.peek ? 0.5 : Math.max(0, 0.5 * (1 - (y - s.peek) / (s.closed - s.peek)));
+                          return (
+                            <div
+                              onClick={closeSheet}
+                              style={{
+                                position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2000,
+                                background: `rgba(0,0,0,${dim})`,
+                                transition: sheetAnim ? 'background 0.3s ease' : 'none',
+                                touchAction: 'none',
+                              }}
+                            >
+                              <div
+                                onClick={e => e.stopPropagation()}
+                                onTouchStart={onSheetTouchStart}
+                                onTouchMove={onSheetTouchMove}
+                                onTouchEnd={onSheetTouchEnd}
+                                onTouchCancel={onSheetTouchEnd}
+                                style={{
+                                  position: 'absolute', left: 0, right: 0, bottom: 0,
+                                  height: `${s.h}px`,
+                                  transform: `translateY(${y}px)`,
+                                  transition: sheetAnim ? 'transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none',
+                                  background: cardBg, color: textMain,
+                                  borderTopLeftRadius: '16px', borderTopRightRadius: '16px',
+                                  display: 'flex', flexDirection: 'column',
+                                  boxSizing: 'border-box', overflow: 'hidden',
+                                }}
+                              >
+                                <div style={{ paddingTop: '12px', paddingLeft: '16px', paddingRight: '16px', flexShrink: 0, touchAction: 'none' }}>
+                                  <div
+                                    onClick={() => { setSheetAnim(true); setSheetY(isFull ? s.peek : s.full); }}
+                                    style={{ paddingBottom: '12px', cursor: 'pointer' }}
+                                  >
+                                    <div style={{ width: '40px', height: '4px', borderRadius: '999px', background: cardBorder, margin: '0 auto' }} />
+                                  </div>
+                                  {headerRow}
+                                </div>
+                                <div
+                                  ref={sheetScrollRef}
+                                  style={{
+                                    flex: 1, minHeight: 0,
+                                    overflowY: isFull ? 'auto' : 'hidden',
+                                    touchAction: isFull ? 'pan-y' : 'none',
+                                    overscrollBehavior: 'contain',
+                                    paddingLeft: '16px', paddingRight: '16px',
+                                    paddingBottom: 'calc(16px + env(safe-area-inset-bottom))',
+                                  }}
+                                >
+                                  {editing ? editForm : groupList}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })(), document.body)}
                       </React.Fragment>
                     );
                   })()
