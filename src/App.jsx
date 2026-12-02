@@ -3018,6 +3018,7 @@ const completeKmReminder = (reminderId) => {
     updated_at: new Date().toISOString(),
   };
   if ('completed_at' in windowData) row.completed_at = windowData.completed_at;
+  if ('category' in windowData) row.category = windowData.category || null;
   const sortWindows = list => [...list].sort((a, b) => (a.year - b.year) || (a.start_month - b.start_month));
   if (windowData.id) {
     const { data, error } = await supabase
@@ -4319,6 +4320,7 @@ return (
               calendarNotes={calendarNotes}
               seedPlantNotes={seedPlantNotes}
               serviceWindows={serviceWindows}
+              machinery={machinery}
               onSaveServiceWindow={saveServiceWindow}
               onDeleteServiceWindow={deleteServiceWindow}
               calendarSelectedKey={calendarSelectedKey}
@@ -4353,6 +4355,7 @@ return (
           calendarNotes={calendarNotes}
           seedPlantNotes={seedPlantNotes}
           serviceWindows={serviceWindows}
+          machinery={machinery}
           onSaveServiceWindow={saveServiceWindow}
           onDeleteServiceWindow={deleteServiceWindow}
           calendarSelectedKey={calendarSelectedKey}
@@ -12716,7 +12719,7 @@ function DashboardPanels({
   calendarNotes, seedPlantNotes, serviceWindows, calendarSelectedKey, setCalendarSelectedKey,
   calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty,
   calendarSaving, calendarSaved, onSave, userRole,
-  onSaveServiceWindow, onDeleteServiceWindow
+  onSaveServiceWindow, onDeleteServiceWindow, machinery
 }) {
   const [mobileTab, setMobileTab] = React.useState('service');
 
@@ -12724,7 +12727,7 @@ const calendarProps = {
     theme, isDesktop, calendarNotes, seedPlantNotes, serviceWindows, calendarSelectedKey, setCalendarSelectedKey,
     calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty,
     calendarSaving, calendarSaved, onSave, userRole,
-    onSaveServiceWindow, onDeleteServiceWindow
+    onSaveServiceWindow, onDeleteServiceWindow, machinery
   };
 
   const servicePanel = (
@@ -12821,7 +12824,7 @@ const calendarProps = {
   );
 }
 
-function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, serviceWindows = [], onSaveServiceWindow, onDeleteServiceWindow, calendarSelectedKey, setCalendarSelectedKey, calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty, calendarSaving, calendarSaved, onSave, userRole }) {
+function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, serviceWindows = [], machinery = [], onSaveServiceWindow, onDeleteServiceWindow, calendarSelectedKey, setCalendarSelectedKey, calendarNoteText, setCalendarNoteText, calendarNoteDirty, setCalendarNoteDirty, calendarSaving, calendarSaved, onSave, userRole }) {
   const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const today = new Date();
