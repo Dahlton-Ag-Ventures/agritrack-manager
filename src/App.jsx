@@ -13556,7 +13556,9 @@ return (
                     </div>
                   </div>
                 ) : monthWindows.length === 0 ? (
-                                 (() => {
+                  <div style={{ fontSize: '0.75rem', color: rowFg }}>None this month</div>
+                              ) : (
+                  (() => {
                     const startKey = w => w.year * 12 + w.start_month;
                     const endKey = w => w.year * 12 + w.end_month + (w.start_month > w.end_month ? 12 : 0);
                     const groupKeyOf = w => `${w.year}-${w.start_month}-${w.end_month}`;
