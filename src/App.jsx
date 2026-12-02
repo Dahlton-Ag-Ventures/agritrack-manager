@@ -13607,9 +13607,6 @@ return (
                       if (!f.machine.trim()) return null;
                       return (
                         <React.Fragment>
-                          <div style={{ fontSize: '0.75rem', marginTop: '4px', color: rowFg }}>
-                            {match ? 'In Machinery but has no category. Pick one:' : 'Not in Machinery. Pick a category:'}
-                          </div>
                           <label style={labelStyle}>Category</label>
                           <select
                             value={f.category || ''}
@@ -14078,9 +14075,6 @@ return (
                       if (!f.machine.trim()) return null;
                       return (
                         <React.Fragment>
-                          <div style={{ fontSize: '0.75rem', marginTop: '4px', color: rowFg }}>
-                            {match ? 'In Machinery but has no category. Pick one:' : 'Not in Machinery. Pick a category:'}
-                          </div>
                           <label style={labelStyle}>Category</label>
                           <select
                             value={f.category || ''}
