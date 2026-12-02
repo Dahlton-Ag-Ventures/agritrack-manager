@@ -12857,6 +12857,98 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
   const [openGroupKey, setOpenGroupKey] = React.useState(null);
   const [sheetExpanded, setSheetExpanded] = React.useState(false);
   const sheetDragRef = React.useRef(null);
+  const sheetScrollRef = React.useRef(null);
+  const [sheetY, setSheetY] = React.useState(null);
+  const [sheetAnim, setSheetAnim] = React.useState(true);
+
+  function sheetStops() {
+    const vh = window.innerHeight;
+    const h = Math.round(vh * 0.92);
+    return { h, full: 0, peek: h - Math.round(vh * 0.5), closed: h };
+  }
+
+  function openServiceSheet(key) {
+    setSheetExpanded(false);
+    setSheetAnim(false);
+    setSheetY(sheetStops().closed);
+    setOpenGroupKey(key);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      setSheetAnim(true);
+      setSheetY(sheetStops().peek);
+    }));
+  }
+
+  function closeServiceSheet() {
+    if (isDesktop) {
+      setOpenGroupKey(null);
+      setSheetExpanded(false);
+      return;
+    }
+    setSheetAnim(true);
+    setSheetY(sheetStops().closed);
+    setTimeout(() => {
+      setOpenGroupKey(null);
+      setSheetExpanded(false);
+    }, 300);
+  }
+
+  function onSheetTouchStart(e) {
+    const scroller = sheetScrollRef.current;
+    const s = sheetStops();
+    const y = e.touches[0].clientY;
+    sheetDragRef.current = {
+      startY: y,
+      startSheetY: sheetY === null ? s.peek : sheetY,
+      lastY: y,
+      lastT: Date.now(),
+      vel: 0,
+      active: false,
+      listScrolled: (sheetY !== null && sheetY <= 1) && !!scroller && scroller.scrollTop > 0,
+    };
+  }
+
+  function onSheetTouchMove(e) {
+    const d = sheetDragRef.current;
+    if (!d || d.listScrolled) return;
+    const y = e.touches[0].clientY;
+    const dy = y - d.startY;
+    if (!d.active && Math.abs(dy) < 6) return;
+    if (!d.active && d.startSheetY <= 1 && dy < 0) return;
+    d.active = true;
+    const now = Date.now();
+    d.vel = (y - d.lastY) / Math.max(1, now - d.lastT);
+    d.lastY = y;
+    d.lastT = now;
+    let next = d.startSheetY + dy;
+    if (next < 0) next = next / 4;
+    setSheetAnim(false);
+    setSheetY(next);
+  }
+
+  function onSheetTouchEnd() {
+    const d = sheetDragRef.current;
+    sheetDragRef.current = null;
+    if (!d || !d.active) return;
+    const s = sheetStops();
+    const y = sheetY === null ? s.peek : sheetY;
+    let target;
+    if (d.vel < -0.5) target = y > s.peek ? s.peek : s.full;
+    else if (d.vel > 0.5) target = y < s.peek ? s.peek : s.closed;
+    else target = [s.full, s.peek, s.closed].reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
+    if (target === s.closed) {
+      closeServiceSheet();
+      return;
+    }
+    setSheetAnim(true);
+    setSheetY(target);
+  }
+
+  React.useEffect(() => {
+    if (!openGroupKey || isDesktop) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [openGroupKey, isDesktop]);
 
   function openNewWindowForm() {
     setWindowFormError('');
@@ -13581,27 +13673,7 @@ return (
                     const sheetGroups = openGroup ? (sheetExpanded ? sortedGroups : [openGroup]) : [];
                     const linkColor = isLight ? '#2563eb' : '#93c5fd';
 
-                    function closeSheet() {
-                      setOpenGroupKey(null);
-                      setSheetExpanded(false);
-                    }
-                    function onSheetTouchStart(e) {
-                      sheetDragRef.current = { y: e.touches[0].clientY, scrollTop: e.currentTarget.scrollTop };
-                    }
-                    function onSheetTouchEnd(e) {
-                      const start = sheetDragRef.current;
-                      sheetDragRef.current = null;
-                      if (!start) return;
-                      const dy = e.changedTouches[0].clientY - start.y;
-                      if (dy < -50 && !sheetExpanded) {
-                        setSheetExpanded(true);
-                        return;
-                      }
-                      if (dy > 50 && start.scrollTop <= 0) {
-                        if (sheetExpanded) setSheetExpanded(false);
-                        else closeSheet();
-                      }
-                    }
+                    const closeSheet = closeServiceSheet;
 
                     const renderSheetRow = sw => {
                       const isSeed = sw.company === 'seed_plant';
@@ -13751,7 +13823,7 @@ return (
                                 })}
                               <button
                                 type="button"
-                                onClick={() => { setSheetExpanded(false); setOpenGroupKey(groupKeyOf(first)); }}
+                                onClick={() => openServiceSheet(groupKeyOf(first))}
                                 style={{
                                   marginTop: '6px', background: 'transparent', color: headFg,
                                   border: `1px solid ${isLight ? '#BA7517' : 'rgba(250,199,117,0.5)'}`,
@@ -13765,101 +13837,169 @@ return (
                           );
                         })}
 
-                        {openGroup && createPortal(
-                          <div
-                            onClick={closeSheet}
-                            style={{
-                              position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2000,
-                              background: 'rgba(0,0,0,0.5)',
-                              display: 'flex', justifyContent: 'center',
-                              alignItems: isDesktop ? 'center' : 'flex-end',
-                              padding: isDesktop ? '24px' : '0px',
-                            }}
-                          >
+                                               {openGroup && createPortal(
+                          isDesktop ? (
                             <div
-                              onClick={e => e.stopPropagation()}
-                              onTouchStart={isDesktop ? undefined : onSheetTouchStart}
-                              onTouchEnd={isDesktop ? undefined : onSheetTouchEnd}
+                              onClick={closeSheet}
                               style={{
-                                width: '100%',
-                                maxWidth: isDesktop ? '480px' : 'none',
-                                height: (!isDesktop && sheetExpanded) ? '92vh' : 'auto',
-                                maxHeight: isDesktop ? '80vh' : (sheetExpanded ? '92vh' : '85vh'),
-                                overflowY: 'auto',
-                                background: cardBg, color: textMain,
-                                borderTopLeftRadius: '16px', borderTopRightRadius: '16px',
-                                borderBottomLeftRadius: isDesktop ? '16px' : '0px',
-                                borderBottomRightRadius: isDesktop ? '16px' : '0px',
-                                paddingTop: isDesktop ? '18px' : '12px',
-                                paddingLeft: isDesktop ? '20px' : '16px',
-                                paddingRight: isDesktop ? '20px' : '16px',
-                                paddingBottom: isDesktop ? '18px' : 'calc(16px + env(safe-area-inset-bottom))',
-                                boxSizing: 'border-box',
-                                transition: 'height 0.25s ease',
+                                position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2000,
+                                background: 'rgba(0,0,0,0.5)',
+                                display: 'flex', justifyContent: 'center', alignItems: 'center',
+                                padding: '24px',
                               }}
                             >
-                              {!isDesktop && (
-                                <div
-                                  onClick={() => setSheetExpanded(v => !v)}
-                                  style={{ paddingBottom: '12px', cursor: 'pointer' }}
-                                >
-                                  <div style={{ width: '40px', height: '4px', borderRadius: '999px', background: cardBorder, margin: '0 auto' }} />
+                              <div
+                                onClick={e => e.stopPropagation()}
+                                style={{
+                                  width: '100%', maxWidth: '480px', maxHeight: '80vh', overflowY: 'auto',
+                                  background: cardBg, color: textMain, borderRadius: '16px',
+                                  padding: '18px 20px', boxSizing: 'border-box',
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <h3 style={{ flex: 1, margin: 0, fontSize: '1.1rem' }}>
+                                    {sheetExpanded ? 'All service windows' : 'Service windows'}
+                                  </h3>
+                                  <button
+                                    type="button"
+                                    onClick={closeSheet}
+                                    aria-label="Close"
+                                    style={{
+                                      background: 'none', border: 'none', padding: '6px',
+                                      fontSize: '1.2rem', lineHeight: 1, cursor: 'pointer', color: textSub,
+                                    }}
+                                  >
+                                    ✕
+                                  </button>
                                 </div>
-                              )}
-
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <h3 style={{ flex: 1, margin: 0, fontSize: '1.1rem' }}>
-                                  {sheetExpanded ? 'All service windows' : 'Service windows'}
-                                </h3>
-                                <button
-                                  type="button"
-                                  onClick={closeSheet}
-                                  aria-label="Close"
+                                {!sheetExpanded && (
+                                  <div style={{ fontSize: '0.8rem', color: textSub, marginTop: '2px', marginBottom: '12px' }}>
+                                    {rangeOf(openGroup[0])} · {openGroup.filter(sw => sw.completed_at).length} of {openGroup.length} done
+                                  </div>
+                                )}
+                                {sheetExpanded && <div style={{ height: '8px' }} />}
+                                {sheetGroups.map(g => (
+                                  <div key={groupKeyOf(g[0])} style={{ marginBottom: sheetExpanded ? '12px' : '0px' }}>
+                                    {sheetExpanded && (
+                                      <div style={{ fontSize: '0.8rem', fontWeight: '600', color: textMain, padding: '6px 0 4px' }}>
+                                        {rangeOf(g[0])}{' '}
+                                        <span style={{ fontWeight: '400', color: textSub }}>
+                                          · {g.filter(sw => sw.completed_at).length} of {g.length} done
+                                        </span>
+                                      </div>
+                                    )}
+                                    {[...g].sort(doneLast).map(renderSheetRow)}
+                                  </div>
+                                ))}
+                                {sortedGroups.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSheetExpanded(v => !v)}
+                                    style={{
+                                      background: 'none', border: 'none', padding: '10px 0 0',
+                                      color: linkColor, fontSize: '0.85rem', cursor: 'pointer',
+                                    }}
+                                  >
+                                    {sheetExpanded ? `Show only ${rangeOf(openGroup[0])}` : 'Show all service windows this month'}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ) : (() => {
+                            const s = sheetStops();
+                            const y = sheetY === null ? s.closed : sheetY;
+                            const isFull = y <= 1;
+                            const dim = y <= s.peek ? 0.5 : Math.max(0, 0.5 * (1 - (y - s.peek) / (s.closed - s.peek)));
+                            const otherGroups = sortedGroups.filter(g => g !== openGroup);
+                            return (
+                              <div
+                                onClick={closeSheet}
+                                style={{
+                                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2000,
+                                  background: `rgba(0,0,0,${dim})`,
+                                  transition: sheetAnim ? 'background 0.3s ease' : 'none',
+                                  touchAction: 'none',
+                                }}
+                              >
+                                <div
+                                  onClick={e => e.stopPropagation()}
+                                  onTouchStart={onSheetTouchStart}
+                                  onTouchMove={onSheetTouchMove}
+                                  onTouchEnd={onSheetTouchEnd}
+                                  onTouchCancel={onSheetTouchEnd}
                                   style={{
-                                    background: 'none', border: 'none', padding: '6px',
-                                    fontSize: '1.2rem', lineHeight: 1, cursor: 'pointer',
-                                    touchAction: 'manipulation', color: textSub,
+                                    position: 'absolute', left: 0, right: 0, bottom: 0,
+                                    height: `${s.h}px`,
+                                    transform: `translateY(${y}px)`,
+                                    transition: sheetAnim ? 'transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none',
+                                    background: cardBg, color: textMain,
+                                    borderTopLeftRadius: '16px', borderTopRightRadius: '16px',
+                                    display: 'flex', flexDirection: 'column',
+                                    boxSizing: 'border-box', overflow: 'hidden',
                                   }}
                                 >
-                                  ✕
-                                </button>
-                              </div>
-
-                              {!sheetExpanded && (
-                                <div style={{ fontSize: '0.8rem', color: textSub, marginTop: '2px', marginBottom: '12px' }}>
-                                  {rangeOf(openGroup[0])} · {openGroup.filter(sw => sw.completed_at).length} of {openGroup.length} done
-                                </div>
-                              )}
-                              {sheetExpanded && <div style={{ height: '8px' }} />}
-
-                              {sheetGroups.map(g => (
-                                <div key={groupKeyOf(g[0])} style={{ marginBottom: sheetExpanded ? '12px' : '0px' }}>
-                                  {sheetExpanded && (
-                                    <div style={{ fontSize: '0.8rem', fontWeight: '600', color: textMain, padding: '6px 0 4px' }}>
-                                      {rangeOf(g[0])}{' '}
+                                  <div style={{ paddingTop: '12px', paddingLeft: '16px', paddingRight: '16px', flexShrink: 0, touchAction: 'none' }}>
+                                    <div
+                                      onClick={() => { setSheetAnim(true); setSheetY(isFull ? s.peek : s.full); }}
+                                      style={{ paddingBottom: '12px', cursor: 'pointer' }}
+                                    >
+                                      <div style={{ width: '40px', height: '4px', borderRadius: '999px', background: cardBorder, margin: '0 auto' }} />
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                      <h3 style={{ flex: 1, margin: 0, fontSize: '1.1rem' }}>Service windows</h3>
+                                      <button
+                                        type="button"
+                                        onClick={closeSheet}
+                                        aria-label="Close"
+                                        style={{
+                                          background: 'none', border: 'none', padding: '6px',
+                                          fontSize: '1.2rem', lineHeight: 1, cursor: 'pointer',
+                                          touchAction: 'manipulation', color: textSub,
+                                        }}
+                                      >
+                                        ✕
+                                      </button>
+                                    </div>
+                                  </div>
+                                  <div
+                                    ref={sheetScrollRef}
+                                    style={{
+                                      flex: 1, minHeight: 0,
+                                      overflowY: isFull ? 'auto' : 'hidden',
+                                      touchAction: isFull ? 'pan-y' : 'none',
+                                      overscrollBehavior: 'contain',
+                                      paddingLeft: '16px', paddingRight: '16px',
+                                      paddingBottom: 'calc(16px + env(safe-area-inset-bottom))',
+                                    }}
+                                  >
+                                    <div style={{ fontSize: '0.8rem', fontWeight: '600', color: textMain, padding: '10px 0 4px' }}>
+                                      {rangeOf(openGroup[0])}{' '}
                                       <span style={{ fontWeight: '400', color: textSub }}>
-                                        · {g.filter(sw => sw.completed_at).length} of {g.length} done
+                                        · {openGroup.filter(sw => sw.completed_at).length} of {openGroup.length} done
                                       </span>
                                     </div>
-                                  )}
-                                  {[...g].sort(doneLast).map(renderSheetRow)}
+                                    {[...openGroup].sort(doneLast).map(renderSheetRow)}
+                                    {otherGroups.length > 0 && (
+                                      <div style={{ fontSize: '0.75rem', fontWeight: '600', color: textSub, paddingTop: '18px' }}>
+                                        Also this month
+                                      </div>
+                                    )}
+                                    {otherGroups.map(g => (
+                                      <div key={groupKeyOf(g[0])}>
+                                        <div style={{ fontSize: '0.8rem', fontWeight: '600', color: textMain, padding: '8px 0 4px' }}>
+                                          {rangeOf(g[0])}{' '}
+                                          <span style={{ fontWeight: '400', color: textSub }}>
+                                            · {g.filter(sw => sw.completed_at).length} of {g.length} done
+                                          </span>
+                                        </div>
+                                        {[...g].sort(doneLast).map(renderSheetRow)}
+                                      </div>
+                                    ))}
+                                  </div>
                                 </div>
-                              ))}
-
-                              {isDesktop && sortedGroups.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => setSheetExpanded(v => !v)}
-                                  style={{
-                                    background: 'none', border: 'none', padding: '10px 0 0',
-                                    color: linkColor, fontSize: '0.85rem', cursor: 'pointer',
-                                  }}
-                                >
-                                  {sheetExpanded ? `Show only ${rangeOf(openGroup[0])}` : 'Show all service windows this month'}
-                                </button>
-                              )}
-                            </div>
-                          </div>,
+                              </div>
+                            );
+                          })(),
                           document.body
                         )}
                       </React.Fragment>
