@@ -13161,6 +13161,14 @@ function FarmCalendar({ theme, isDesktop, calendarNotes, seedPlantNotes = {}, se
 
   const editorRef = React.useRef(null);
   const [expandedMonth, setExpandedMonth] = React.useState(null);
+  const [expandedNotes, setExpandedNotes] = React.useState({});
+
+  function notePreviewText(html) {
+    if (!html) return '';
+    const spaced = html.replace(/<(br|\/div|\/p|\/li)[^>]*>/gi, ' ');
+    const doc = new DOMParser().parseFromString(spaced, 'text/html');
+    return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+  }
   const [view, setView] = React.useState('grid');
   const [showEmojiPicker, setShowEmojiPicker] = React.useState(false);
   const [activeFormats, setActiveFormats] = React.useState({ bold: false, italic: false, underline: false, strikeThrough: false });
@@ -14295,18 +14303,22 @@ return (
               </div>
             );
           })()}
-                  {getWeeks(expandedMonth).map(w => {
+                       {getWeeks(expandedMonth).map(w => {
             const key = `${viewYear}-${expandedMonth}-${w.weekNum}`;
             const curr = isCurrent(w.start, w.end);
             const farmHasNote = hasFarmNote(key);
             const seedHasNote = hasSeedNote(key);
             const hasNote = farmHasNote || seedHasNote;
+            const isNoteOpen = !!expandedNotes[key];
+            const previews = [];
+            if (farmHasNote) previews.push({ who: 'Farm', color: theme === 'light' ? '#085041' : '#5DCAA5', text: notePreviewText(calendarNotes[key]) });
+            if (seedHasNote) previews.push({ who: 'Seed', color: theme === 'light' ? '#3C3489' : '#AFA9EC', text: notePreviewText(seedPlantNotes[key]) });
+            const isLong = previews.some(p => p.text.length > 80);
             return (
               <div
                 key={key}
                 onClick={() => openWeek(key)}
                 style={{
-                  display: 'flex', alignItems: 'center',
                   padding: '9px 10px', borderRadius: '8px',
                   cursor: 'pointer', marginBottom: '4px',
                   border: curr ? '0.5px solid #9FE1CB' : '0.5px solid transparent',
@@ -14316,19 +14328,48 @@ return (
                 onMouseEnter={e => { e.currentTarget.style.background = theme === 'light' ? '#f3f4f6' : 'rgba(255,255,255,0.07)'; }}
                 onMouseLeave={e => { e.currentTarget.style.background = curr ? '#E1F5EE' : 'transparent'; }}
               >
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', flexShrink: 0, marginRight: '8px', background: hasNote ? '#1D9E75' : curr ? '#9FE1CB' : cardBorder }} />
-                <span style={{ fontSize: '0.875rem', fontWeight: '500', minWidth: '60px', color: curr ? '#0F6E56' : textMain }}>Week {w.weekNum}</span>
-                <span style={{ fontSize: '0.8rem', color: curr ? '#1D9E75' : textSub }}>{fmt(w.start)} – {fmt(w.end)}</span>
-                {hasNote && (
-                  <span style={{ marginLeft: 'auto', display: 'flex', gap: '4px', flexShrink: 0 }}>
-                    {farmHasNote && <span style={{ background: '#E1F5EE', color: '#085041', borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600', padding: '1px 6px', whiteSpace: 'nowrap' }}>Farm</span>}
-                    {seedHasNote && <span style={{ background: '#EEEDFE', color: '#3C3489', borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600', padding: '1px 6px', whiteSpace: 'nowrap' }}>Seed</span>}
-                  </span>
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                  <div style={{ width: '6px', height: '6px', borderRadius: '50%', flexShrink: 0, marginRight: '8px', background: hasNote ? '#1D9E75' : curr ? '#9FE1CB' : cardBorder }} />
+                  <span style={{ fontSize: '0.875rem', fontWeight: '500', minWidth: '60px', color: curr ? '#0F6E56' : textMain }}>Week {w.weekNum}</span>
+                  <span style={{ fontSize: '0.8rem', color: curr ? '#1D9E75' : textSub }}>{fmt(w.start)} – {fmt(w.end)}</span>
+                  {hasNote && (
+                    <span style={{ marginLeft: 'auto', display: 'flex', gap: '4px', flexShrink: 0 }}>
+                      {farmHasNote && <span style={{ background: '#E1F5EE', color: '#085041', borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600', padding: '1px 6px', whiteSpace: 'nowrap' }}>Farm</span>}
+                      {seedHasNote && <span style={{ background: '#EEEDFE', color: '#3C3489', borderRadius: '4px', fontSize: '0.7rem', fontWeight: '600', padding: '1px 6px', whiteSpace: 'nowrap' }}>Seed</span>}
+                    </span>
+                  )}
+                  <span style={{ marginLeft: hasNote ? '8px' : 'auto', fontSize: '0.75rem', color: textSub }}>›</span>
+                </div>
+                {previews.map(p => (
+                  <div
+                    key={p.who}
+                    style={{
+                      fontSize: '0.8rem', color: textSub, lineHeight: 1.45,
+                      marginTop: '4px', marginLeft: '14px', wordBreak: 'break-word',
+                      ...(isNoteOpen ? {} : { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }),
+                    }}
+                  >
+                    {companyView === 'both' && (
+                      <span style={{ color: p.color, fontWeight: '600' }}>{p.who}: </span>
+                    )}
+                    {p.text}
+                  </div>
+                ))}
+                {isLong && (
+                  <button
+                    type="button"
+                    onClick={e => { e.stopPropagation(); setExpandedNotes(prev => ({ ...prev, [key]: !prev[key] })); }}
+                    style={{
+                      background: 'none', border: 'none', padding: '2px 0 0 14px',
+                      fontSize: '0.75rem', color: '#1D9E75', cursor: 'pointer',
+                    }}
+                  >
+                    {isNoteOpen ? 'less' : 'more'}
+                  </button>
                 )}
-                <span style={{ marginLeft: hasNote ? '8px' : 'auto', fontSize: '0.75rem', color: textSub }}>›</span>
               </div>
             );
-          })}
+          })} 
         </div>
       )}
 
