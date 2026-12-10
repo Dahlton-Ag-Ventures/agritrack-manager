@@ -344,6 +344,13 @@ const toggleCard = (cardId) => {
 };
   
   const [activeTab, setActiveTab] = useState('dashboard');
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('deere')) {
+      setActiveTab('settings');
+      setActiveSettingsSection('account');
+    }
+  }, []);
   const [inventory, setInventory] = useState([]);
   const [machinery, setMachinery] = useState([]);
   const [serviceHistory, setServiceHistory] = useState([]);
@@ -8600,6 +8607,10 @@ onMouseEnter={(e) => {
       </div>
     </div>
 
+    {userRole !== 'employee' && (
+      <DeereConnectCard theme={theme} currentTheme={currentTheme} styles={styles} />
+    )}
+
     {/* Password Recovery Card */}
     <div style={{
       ...styles.itemCard,
@@ -12820,6 +12831,112 @@ const calendarProps = {
         </button>
       </div>
       {mobileTab === 'service' ? servicePanel : calendarPanel}
+    </div>
+  );
+}
+
+function DeereConnectCard({ theme, currentTheme, styles }) {
+  const [status, setStatus] = React.useState(null);
+  const [busy, setBusy] = React.useState(false);
+  const [notice, setNotice] = React.useState(null);
+  const isLight = theme === 'light';
+
+  React.useEffect(() => {
+    supabase.from('deere_status').select('*').eq('id', 1).single()
+      .then(({ data }) => setStatus(data || null));
+
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get('deere');
+    if (result) {
+      const messages = {
+        connected: { ok: true, text: 'John Deere connected.' },
+        denied: { ok: false, text: 'The John Deere connection was cancelled.' },
+        expired: { ok: false, text: 'The connection took too long. Please try again.' },
+        'no-org': { ok: false, text: 'No organization was shared. Click Connect again and turn on your organization on the John Deere screen.' },
+        error: { ok: false, text: 'Something went wrong connecting to John Deere. Please try again.' },
+      };
+      setNotice(messages[result] || messages.error);
+      params.delete('deere');
+      const q = params.toString();
+      window.history.replaceState(null, '', window.location.pathname + (q ? `?${q}` : '') + window.location.hash);
+    }
+  }, []);
+
+  async function connect() {
+    setBusy(true);
+    setNotice(null);
+    const { data, error } = await supabase.functions.invoke('deere-callback', { method: 'POST' });
+    if (error || !data?.url) {
+      setNotice({ ok: false, text: 'Could not start the John Deere connection. Please try again.' });
+      setBusy(false);
+      return;
+    }
+    window.location.href = data.url;
+  }
+
+  const connected = !!status?.connected;
+  const fmtDate = d => d ? new Date(d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Not yet';
+  const rowStyle = {
+    display: 'flex', justifyContent: 'space-between', gap: '12px',
+    fontSize: '0.9rem', padding: '8px 0',
+    borderTop: `1px solid ${isLight ? '#e5e7eb' : 'rgba(255,255,255,0.1)'}`,
+  };
+
+  return (
+    <div style={{ ...styles.itemCard, marginTop: '24px' }}>
+      <div style={{ flex: 1 }}>
+        {notice && (
+          <div style={{
+            marginBottom: '12px', padding: '10px 12px', borderRadius: '8px', fontSize: '0.9rem',
+            background: notice.ok ? '#E1F5EE' : '#FCEBEB',
+            color: notice.ok ? '#085041' : '#791F1F',
+          }}>
+            {notice.text}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', flexWrap: 'wrap' }}>
+          <h3 style={{ fontSize: '1.25rem', margin: 0, flex: 1 }}>John Deere Operations Center</h3>
+          <span style={{
+            fontSize: '0.75rem', fontWeight: '600', borderRadius: '999px', padding: '3px 10px',
+            background: connected ? '#E1F5EE' : (isLight ? '#f3f4f6' : 'rgba(255,255,255,0.08)'),
+            color: connected ? '#085041' : currentTheme.textSecondary,
+          }}>
+            {connected ? 'Connected' : 'Not connected'}
+          </span>
+        </div>
+
+        {connected ? (
+          <div style={{ marginTop: '8px' }}>
+            <div style={rowStyle}><span style={{ color: currentTheme.textSecondary }}>Organization</span><span>{status.org_name || status.org_id}</span></div>
+            <div style={rowStyle}><span style={{ color: currentTheme.textSecondary }}>Connected</span><span>{fmtDate(status.connected_at)}</span></div>
+            <div style={rowStyle}><span style={{ color: currentTheme.textSecondary }}>Last sync</span><span>{fmtDate(status.last_sync_at)}</span></div>
+          </div>
+        ) : (
+          <p style={{ color: currentTheme.textSecondary, margin: '0 0 16px' }}>
+            Connect your Operations Center to bring engine hours into AgriTrack automatically. Hours only ever move up.
+          </p>
+        )}
+
+        <div style={{ display: 'flex', gap: '8px', marginTop: connected ? '14px' : 0 }}>
+          <button
+            type="button"
+            onClick={connect}
+            disabled={busy}
+            style={connected ? {
+              padding: '10px 18px', background: 'transparent', color: currentTheme.text,
+              border: `1px solid ${isLight ? '#d1d5db' : 'rgba(255,255,255,0.25)'}`,
+              borderRadius: '8px', fontSize: '0.95rem', cursor: busy ? 'default' : 'pointer',
+            } : {
+              padding: '12px 24px', background: '#367C2B', color: '#ffffff', border: 'none',
+              borderRadius: '8px', fontSize: '1rem', fontWeight: '600',
+              opacity: busy ? 0.6 : 1, cursor: busy ? 'default' : 'pointer',
+            }}
+          >
+            {busy ? 'Opening John Deere...' : (connected ? 'Reconnect' : 'Connect John Deere')}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
