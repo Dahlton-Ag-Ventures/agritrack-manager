@@ -12839,7 +12839,20 @@ function DeereConnectCard({ theme, currentTheme, styles }) {
   const [status, setStatus] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const [notice, setNotice] = React.useState(null);
+  const [running, setRunning] = React.useState(null);
   const isLight = theme === 'light';
+
+  async function runSync(dryRun) {
+    setRunning(dryRun ? 'check' : 'sync');
+    setNotice(null);
+    const { data, error } = await supabase.functions.invoke('deere-sync', { body: { dryRun } });
+    const { data: fresh } = await supabase.from('deere_status').select('*').eq('id', 1).single();
+    if (fresh) setStatus(fresh);
+    if (error || !data?.ok) {
+      setNotice({ ok: false, text: fresh?.last_sync_message || 'The John Deere sync did not finish. Please try again.' });
+    }
+    setRunning(null);
+  }
 
   React.useEffect(() => {
     supabase.from('deere_status').select('*').eq('id', 1).single()
@@ -12918,12 +12931,42 @@ function DeereConnectCard({ theme, currentTheme, styles }) {
           </p>
         )}
 
-        <div style={{ display: 'flex', gap: '8px', marginTop: connected ? '14px' : 0 }}>
+               <div style={{ display: 'flex', gap: '8px', marginTop: connected ? '14px' : 0, flexWrap: 'wrap' }}>
+          {connected && (
+            <React.Fragment>
+              <button
+                type="button"
+                onClick={() => runSync(true)}
+                disabled={!!running}
+                style={{
+                  padding: '10px 18px', background: 'transparent', color: currentTheme.text,
+                  border: `1px solid ${isLight ? '#d1d5db' : 'rgba(255,255,255,0.25)'}`,
+                  borderRadius: '8px', fontSize: '0.95rem',
+                  opacity: running ? 0.6 : 1, cursor: running ? 'default' : 'pointer',
+                }}
+              >
+                {running === 'check' ? 'Checking...' : 'Check machines'}
+              </button>
+              <button
+                type="button"
+                onClick={() => runSync(false)}
+                disabled={!!running}
+                style={{
+                  padding: '10px 18px', background: '#367C2B', color: '#ffffff', border: 'none',
+                  borderRadius: '8px', fontSize: '0.95rem', fontWeight: '600',
+                  opacity: running ? 0.6 : 1, cursor: running ? 'default' : 'pointer',
+                }}
+              >
+                {running === 'sync' ? 'Syncing...' : 'Sync now'}
+              </button>
+            </React.Fragment>
+          )}
           <button
             type="button"
             onClick={connect}
-            disabled={busy}
+            disabled={busy || !!running}
             style={connected ? {
+              marginLeft: 'auto',
               padding: '10px 18px', background: 'transparent', color: currentTheme.text,
               border: `1px solid ${isLight ? '#d1d5db' : 'rgba(255,255,255,0.25)'}`,
               borderRadius: '8px', fontSize: '0.95rem', cursor: busy ? 'default' : 'pointer',
@@ -12936,6 +12979,92 @@ function DeereConnectCard({ theme, currentTheme, styles }) {
             {busy ? 'Opening John Deere...' : (connected ? 'Reconnect' : 'Connect John Deere')}
           </button>
         </div>
+
+        {connected && status?.last_sync_message && (
+          <div style={{
+            marginTop: '14px', padding: '8px 12px', borderRadius: '8px', fontSize: '0.9rem',
+            background: status.last_sync_ok === false ? '#FCEBEB' : (isLight ? '#f3f4f6' : 'rgba(255,255,255,0.06)'),
+            color: status.last_sync_ok === false ? '#791F1F' : currentTheme.text,
+          }}>
+            {status.last_sync_message}
+          </div>
+        )}
+
+        {connected && (() => {
+          const matched = Array.isArray(status?.matched) ? status.matched : [];
+          const unmatched = Array.isArray(status?.unmatched) ? status.unmatched : [];
+          if (matched.length === 0 && unmatched.length === 0) return null;
+          const fmtHrs = n => (n === null || n === undefined) ? '—' : Number(n).toLocaleString('en-CA', { maximumFractionDigits: 1 });
+          const tags = {
+            'would-update': ['Would update', '#E1F5EE', '#085041'],
+            updated: ['Updated', '#E1F5EE', '#085041'],
+            kept: ['Up to date', isLight ? '#f3f4f6' : 'rgba(255,255,255,0.08)', currentTheme.textSecondary],
+            'no-reading': ['No reading', '#FAEEDA', '#633806'],
+            error: ['Error', '#FCEBEB', '#791F1F'],
+          };
+          const cell = { padding: '6px 4px', borderBottom: `1px solid ${isLight ? '#e5e7eb' : 'rgba(255,255,255,0.1)'}`, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+          const head = { ...cell, color: currentTheme.textSecondary, fontWeight: '500', textAlign: 'left' };
+          return (
+            <div style={{ marginTop: '6px', fontSize: '0.85rem' }}>
+              {matched.length > 0 && (
+                <React.Fragment>
+                  <div style={{ fontWeight: '600', margin: '14px 0 4px' }}>Matched · {matched.length}</div>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+                    <thead>
+                      <tr>
+                        <th style={{ ...head, width: '34%' }}>Machine</th>
+                        <th style={{ ...head, width: '20%' }}>Deere hrs</th>
+                        <th style={{ ...head, width: '22%' }}>AgriTrack hrs</th>
+                        <th style={{ ...head, width: '24%' }}></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {matched.map((m, i) => {
+                        const [label, bg, fg] = tags[m.action] || tags.kept;
+                        return (
+                          <tr key={i} title={m.note || ''}>
+                            <td style={cell}>{m.machine}</td>
+                            <td style={cell}>{fmtHrs(m.deere_hours)}</td>
+                            <td style={cell}>{fmtHrs(m.agritrack_hours)}</td>
+                            <td style={cell}>
+                              <span style={{ fontSize: '0.7rem', fontWeight: '600', borderRadius: '4px', padding: '1px 6px', background: bg, color: fg }}>{label}</span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </React.Fragment>
+              )}
+              {unmatched.length > 0 && (
+                <React.Fragment>
+                  <div style={{ fontWeight: '600', margin: '14px 0 4px' }}>Not matched · {unmatched.length}</div>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+                    <thead>
+                      <tr>
+                        <th style={{ ...head, width: '34%' }}>Deere name</th>
+                        <th style={{ ...head, width: '42%' }}>Serial (VIN/PIN)</th>
+                        <th style={{ ...head, width: '24%' }}>Deere hrs</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {unmatched.map((u, i) => (
+                        <tr key={i}>
+                          <td style={cell}>{u.deere_name || '—'}</td>
+                          <td style={cell} title={u.vin || ''}>{u.vin || '—'}</td>
+                          <td style={cell}>{fmtHrs(u.deere_hours)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <div style={{ fontSize: '0.75rem', color: currentTheme.textSecondary, marginTop: '6px' }}>
+                    To match these, copy the serial into the machine's VIN/Serial field in Machinery, then check again.
+                  </div>
+                </React.Fragment>
+              )}
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
