@@ -817,7 +817,8 @@ setMachinery(allMachinery.map(item => ({
   photoUrl: item.photo_url || '',
   requirements: item.requirements || '',
   tracking_type: item.tracking_type || '',
-  licensePlate: item.license_plate || ''
+  licensePlate: item.license_plate || '',
+  deereSync: !!item.deere_sync
 })));
     
 let allServiceRecords = [];
@@ -1042,7 +1043,8 @@ setMachinery(prev => [...prev, {
   photoUrl: payload.new.photo_url,
   requirements: payload.new.requirements || '',
   tracking_type: payload.new.tracking_type || '',
-  licensePlate: payload.new.license_plate || ''
+  licensePlate: payload.new.license_plate || '',
+  deereSync: !!payload.new.deere_sync
 }]);
 } else if (payload.eventType === 'UPDATE') {
 setMachinery(prev => prev.map(item => item.id === payload.new.id ? {
@@ -1935,7 +1937,8 @@ setMachineryForm({
   photoUrl: item.photoUrl || '',
   requirements: item.requirements || '',
   tracking_type: item.tracking_type || '',
-  licensePlate: item.licensePlate || ''
+  licensePlate: item.licensePlate || '',
+  deereSync: !!item.deereSync
 });
 };
 const saveMachineryEdit = async (id) => {
@@ -1953,7 +1956,8 @@ const updates = {
   photo_url: machineryForm.photoUrl || '',
   requirements: machineryForm.requirements || '',
   tracking_type: machineryForm.tracking_type || null,
-  license_plate: machineryForm.licensePlate || ''
+  license_plate: machineryForm.licensePlate || '',
+  deere_sync: !!machineryForm.deereSync
 };
 
 if (nameChanged) {
@@ -2022,7 +2026,8 @@ setMachinery(prev => prev.map(item =>
     photoUrl: updates.photo_url,
     requirements: updates.requirements,
     tracking_type: updates.tracking_type || '',
-    licensePlate: updates.license_plate || ''
+    licensePlate: updates.license_plate || '',
+    deereSync: updates.deere_sync
   } : item
 ));
 
@@ -6863,6 +6868,36 @@ whiteSpace: 'nowrap'
     onChange={(e) => setMachineryForm({ ...machineryForm, licensePlate: e.target.value })}
   />
 </div>
+<button
+  type="button"
+  role="switch"
+  aria-checked={!!machineryForm.deereSync}
+  onClick={() => setMachineryForm({ ...machineryForm, deereSync: !machineryForm.deereSync })}
+  style={{
+    display: 'flex', alignItems: 'flex-start', gap: '10px', width: '100%', textAlign: 'left',
+    padding: '10px', margin: '8px 0', borderRadius: '8px', cursor: 'pointer',
+    border: `1px solid ${theme === 'light' ? '#e5e7eb' : 'rgba(255,255,255,0.15)'}`,
+    background: theme === 'light' ? '#f9fafb' : 'rgba(255,255,255,0.04)',
+    color: currentTheme.text,
+  }}
+>
+  <span style={{
+    width: '34px', height: '20px', borderRadius: '999px', flexShrink: 0, position: 'relative', marginTop: '1px',
+    background: machineryForm.deereSync ? '#367C2B' : (theme === 'light' ? '#d1d5db' : 'rgba(255,255,255,0.25)'),
+    transition: 'background 0.15s',
+  }}>
+    <span style={{
+      position: 'absolute', top: '2px', left: machineryForm.deereSync ? '16px' : '2px',
+      width: '16px', height: '16px', borderRadius: '50%', background: '#ffffff', transition: 'left 0.15s',
+    }} />
+  </span>
+  <span>
+    <span style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600' }}>Sync hours from John Deere</span>
+    <span style={{ display: 'block', fontSize: '0.8rem', color: currentTheme.textSecondary, marginTop: '2px' }}>
+      Hours update automatically from Operations Center. Only raises hours, never lowers them.
+    </span>
+  </span>
+</button>
 <select
   style={{...styles.input, position: 'relative', zIndex: 9999}}
   value={machineryForm.category}
@@ -13005,6 +13040,7 @@ function DeereConnectCard({ theme, currentTheme, styles }) {
             kept: ['Up to date', isLight ? '#f3f4f6' : 'rgba(255,255,255,0.08)', currentTheme.textSecondary],
             'no-reading': ['No reading', '#FAEEDA', '#633806'],
             error: ['Error', '#FCEBEB', '#791F1F'],
+            'sync-off': ['Sync off', isLight ? '#f3f4f6' : 'rgba(255,255,255,0.08)', currentTheme.textSecondary],
           };
           const cell = { padding: '6px 4px', borderBottom: `1px solid ${isLight ? '#e5e7eb' : 'rgba(255,255,255,0.1)'}`, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
           const head = { ...cell, color: currentTheme.textSecondary, fontWeight: '500', textAlign: 'left' };
