@@ -1655,7 +1655,11 @@ const getFilteredAndSortedService = () => {
           inventory,
           machinery,
           service_history: serviceHistory,
-          updated_at: new Date().toISOString()
+        current_hours: newHours,
+        source: null,
+        source_reading_at: null,
+        updated_at: new Date().toISOString()
+      }).eq('id', existing.id);
         })
         .eq('id', 1);
 
@@ -2282,7 +2286,7 @@ const saveHoursEdit = async () => {
       }).eq('id', existing.id);
       if (error) { console.error('❌ hours update error:', error); alert('Failed to save hours: ' + error.message); return; }
       setMachineHours(prev => prev.map(item =>
-        item.id === existing.id ? { ...item, current_hours: newHours } : item
+        item.id === existing.id ? { ...item, current_hours: newHours, source: null, source_reading_at: null } : item
       ));
     } else {
       const { data, error: insertError } = await supabase.from('machine_hours').insert([{
@@ -2321,6 +2325,27 @@ const getMachineHours = (machineName) => {
   return record ? parseFloat(record.current_hours || 0) : 0;
 };
 
+// Small tag shown when a machine's hours came from John Deere
+const getDeereHoursTag = (machineName) => {
+  const record = machineHours.find(h => h.machine_name === machineName);
+  if (!record || record.source !== 'john_deere') return null;
+  const when = record.source_reading_at || record.updated_at;
+  const label = when ? new Date(when).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
+  return (
+    <span
+      title="Hours synced from John Deere Operations Center"
+      style={{
+        display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px',
+        fontSize: '0.65rem', fontWeight: '600', background: '#E1F5EE', color: '#085041',
+        borderRadius: '4px', padding: '1px 6px', whiteSpace: 'nowrap',
+      }}
+    >
+      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#367C2B', flexShrink: 0 }} />
+      John Deere{label ? ` · ${label}` : ''}
+    </span>
+  );
+};
+
 // Get active reminders for a machine
 const getMachineReminders = (machineName) => {
   return serviceReminders.filter(r => 
@@ -2355,10 +2380,12 @@ const addMachineHours = async () => {
   const newTotal = parseFloat(existingRecord.current_hours) + hoursToAdd;
   await supabase.from('machine_hours').update({
     current_hours: newTotal,
+    source: null,
+    source_reading_at: null,
     updated_at: new Date().toISOString()
   }).eq('id', existingRecord.id);
   setMachineHours(prev => prev.map(item =>
-    item.id === existingRecord.id ? { ...item, current_hours: newTotal } : item
+        item.id === existingRecord.id ? { ...item, current_hours: newTotal, source: null, source_reading_at: null } : item
   ));
 } else {
   const { data, error: insertError } = await supabase.from('machine_hours').insert([{
@@ -7182,6 +7209,7 @@ onMouseEnter={(e) => {
                             ? '—'
                             : `${getMachineHours(item.name).toFixed(1)} hrs`}
                       </p>
+                      {CATEGORY_TRACKING_TYPE[item.category] !== 'km' && CATEGORY_TRACKING_TYPE[item.category] !== 'none' && getDeereHoursTag(item.name)}
                     </div>
                     <div style={{ padding: '10px 14px', borderRight: `1px solid ${currentTheme.cardBorder}` }}>
                       <p style={{ color: currentTheme.textSecondary, fontSize: '0.75rem', margin: '0 0 2px' }}>Services</p>
