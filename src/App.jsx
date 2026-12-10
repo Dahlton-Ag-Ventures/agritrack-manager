@@ -12949,7 +12949,11 @@ function DeereConnectCard({ theme, currentTheme, styles }) {
               </button>
               <button
                 type="button"
-                onClick={() => runSync(false)}
+                onClick={() => {
+                  if (window.confirm('Are you sure you want to sync John Deere hours to AgriTrack machine hours?\n\nHours will only be raised, never lowered.')) {
+                    runSync(false);
+                  }
+                }}
                 disabled={!!running}
                 style={{
                   padding: '10px 18px', background: '#367C2B', color: '#ffffff', border: 'none',
