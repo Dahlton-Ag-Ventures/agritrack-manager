@@ -1655,11 +1655,7 @@ const getFilteredAndSortedService = () => {
           inventory,
           machinery,
           service_history: serviceHistory,
-        current_hours: newHours,
-        source: null,
-        source_reading_at: null,
-        updated_at: new Date().toISOString()
-      }).eq('id', existing.id);
+          updated_at: new Date().toISOString()
         })
         .eq('id', 1);
 
@@ -2282,6 +2278,8 @@ const saveHoursEdit = async () => {
     if (existing && existing.id) {
       const { error } = await supabase.from('machine_hours').update({
         current_hours: newHours,
+        source: null,
+        source_reading_at: null,
         updated_at: new Date().toISOString()
       }).eq('id', existing.id);
       if (error) { console.error('❌ hours update error:', error); alert('Failed to save hours: ' + error.message); return; }
