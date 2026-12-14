@@ -3738,6 +3738,7 @@ fontSize: !isDesktop ? '1rem' : '1.25rem',
     paddingLeft: isDesktop ? '24px' : '16px',
     paddingRight: isDesktop ? '24px' : '16px',
   };
+  const accountCardMinHeight = isDesktop ? '200px' : '240px';
 
  if (loading) {
     return (
@@ -8646,8 +8647,8 @@ onMouseEnter={(e) => {
               )}
              {activeSettingsSection === 'account' && (
   <>
-      {/* Account Information Card */}
-    <div style={{ ...settingsCard, color: softText }}>
+    {/* Account Information Card */}
+    <div style={{ ...settingsCard, color: softText, minHeight: accountCardMinHeight }}>
       <div style={{ flex: 1 }}>
         <h3 style={{ fontSize: '1.25rem', marginBottom: '16px', color: softText }}>👤 Account Information</h3>
         <div style={styles.itemDetails}>
@@ -8676,14 +8677,15 @@ onMouseEnter={(e) => {
     </div>
 
     {userRole !== 'employee' && (
-      <DeereConnectCard theme={theme} currentTheme={currentTheme} styles={{ ...styles, itemCard: settingsCard }} />
+      <DeereConnectCard theme={theme} currentTheme={currentTheme} styles={{ ...styles, itemCard: { ...settingsCard, minHeight: accountCardMinHeight } }} />
     )}
 
         {/* Password Recovery Card */}
     <div style={{
       ...settingsCard,
       marginTop: '24px',
-      color: softText
+      color: softText,
+      minHeight: accountCardMinHeight
     }}>
       <div style={{ flex: 1 }}>
         <h3 style={{ fontSize: '1.25rem', marginBottom: '16px', color: softText }}>
@@ -12984,7 +12986,7 @@ function DeereConnectCard({ theme, currentTheme: baseTheme, styles }) {
           aria-expanded={open}
           onClick={() => setOpen(o => !o)}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(o => !o); } }}
-          style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: open ? '8px' : 0, cursor: 'pointer', userSelect: 'none' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', cursor: 'pointer', userSelect: 'none' }}
         >
           <img
             src="/JD%20logo.jpg"
@@ -13006,19 +13008,20 @@ function DeereConnectCard({ theme, currentTheme: baseTheme, styles }) {
           />
         </div>
 
-        {open && (
-        <React.Fragment>
-        {connected ? (
+             {connected ? (
           <div style={{ marginTop: '8px' }}>
             <div style={rowStyle}><span style={{ color: currentTheme.textSecondary }}>Organization</span><span>{status.org_name || status.org_id}</span></div>
             <div style={rowStyle}><span style={{ color: currentTheme.textSecondary }}>Connected</span><span>{fmtDate(status.connected_at)}</span></div>
             <div style={rowStyle}><span style={{ color: currentTheme.textSecondary }}>Last sync</span><span>{fmtDate(status.last_sync_at)}</span></div>
           </div>
         ) : (
-          <p style={{ color: currentTheme.textSecondary, margin: '0 0 16px' }}>
+          <p style={{ color: currentTheme.textSecondary, margin: open ? '0 0 16px' : 0 }}>
             Connect your Operations Center to bring engine hours into AgriTrack automatically. Hours only ever move up.
           </p>
         )}
+
+        {open && (
+        <React.Fragment>
 
                <div style={{ display: 'flex', gap: '8px', marginTop: connected ? '14px' : 0, flexWrap: 'wrap' }}>
           {connected && (
