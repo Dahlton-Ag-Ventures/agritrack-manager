@@ -8357,13 +8357,13 @@ onMouseEnter={(e) => {
                 <h2 style={{ fontSize: '1.5rem' }}>Settings</h2>
               </div>
 
-              {activeSettingsSection === 'general' && (
-                <div style={styles.itemCard}>
+                         {activeSettingsSection === 'general' && (
+                <div style={{ ...settingsCard, color: softText }}>
                   <div style={{ flex: 1 }}>
-                    <h3 style={{ fontSize: '1.25rem', marginBottom: '16px' }}>⚙️ General Settings</h3>
+                    <h3 style={{ fontSize: '1.25rem', marginBottom: '16px', color: softText }}>⚙️ General Settings</h3>
                     <div style={styles.itemDetails}>
                       <div>
-                        <p style={{ color: '#9ca3af', fontSize: '0.875rem', marginBottom: '8px' }}>Application Theme</p>
+                        <p style={{ color: softText, fontSize: '0.875rem', marginBottom: '8px' }}>Application Theme</p>
                         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                           <button
                             onClick={() => setTheme('dark')}
@@ -8398,13 +8398,13 @@ onMouseEnter={(e) => {
                         </div>
                       </div>     
                     <div>
-                        <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>Language</p>
+                        <p style={{ color: softText, fontSize: '0.875rem' }}>Language</p>
                         <p>English (US)</p>
                       </div>
                     </div>
                     {userRole !== 'employee' && (
                       <div style={{ marginTop: '24px' }}>
-                        <p style={{ color: '#9ca3af', fontSize: '0.875rem', marginBottom: '12px' }}>
+                        <p style={{ color: softText, fontSize: '0.875rem', marginBottom: '12px' }}>
 👷 Technician List
                         </p>
                         <button
@@ -8421,7 +8421,7 @@ onMouseEnter={(e) => {
                             border: `1px solid ${showTechnicianList ? '#10b981' : currentTheme.cardBorder}`,
                             borderRadius: '8px',
                             cursor: 'pointer',
-                            color: currentTheme.text,
+                            color: softText,
                             fontSize: '0.875rem',
                             fontWeight: '600',
                             marginBottom: '12px',
@@ -8438,7 +8438,7 @@ onMouseEnter={(e) => {
                           <div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
                               {technicians.length === 0 && (
-                                <p style={{ color: currentTheme.textSecondary, fontSize: '0.875rem' }}>
+                                <p style={{ color: softText, fontSize: '0.875rem' }}>
                                   No technicians added yet.
                                 </p>
                               )}
@@ -8537,7 +8537,7 @@ onMouseEnter={(e) => {
                                     </>
                                   ) : (
                                     <>
-                                      <span style={{ color: currentTheme.text, flex: 1 }}>{t.name}</span>
+                                      <span style={{ color: softText, flex: 1 }}>{t.name}</span>
                                       <button
                                         onClick={() => {
                                           setEditingTechnicianId(t.id);
