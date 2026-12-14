@@ -12901,6 +12901,7 @@ function DeereConnectCard({ theme, currentTheme, styles }) {
   const [busy, setBusy] = React.useState(false);
   const [notice, setNotice] = React.useState(null);
   const [running, setRunning] = React.useState(null);
+  const [open, setOpen] = React.useState(false);
   const isLight = theme === 'light';
 
   async function runSync(dryRun) {
@@ -12969,17 +12970,30 @@ function DeereConnectCard({ theme, currentTheme, styles }) {
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', flexWrap: 'wrap' }}>
-          <h3 style={{ fontSize: '1.25rem', margin: 0, flex: 1 }}>John Deere Operations Center</h3>
+               <div
+          role="button"
+          tabIndex={0}
+          aria-expanded={open}
+          onClick={() => setOpen(o => !o)}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(o => !o); } }}
+          style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: open ? '8px' : 0, cursor: 'pointer', userSelect: 'none' }}
+        >
+          <h3 style={{ fontSize: '1.25rem', margin: 0, flex: 1, minWidth: 0 }}>John Deere Operations Center</h3>
           <span style={{
-            fontSize: '0.75rem', fontWeight: '600', borderRadius: '999px', padding: '3px 10px',
+            fontSize: '0.75rem', fontWeight: '600', borderRadius: '999px', padding: '3px 10px', whiteSpace: 'nowrap',
             background: connected ? '#E1F5EE' : (isLight ? '#f3f4f6' : 'rgba(255,255,255,0.08)'),
             color: connected ? '#085041' : currentTheme.textSecondary,
           }}>
             {connected ? 'Connected' : 'Not connected'}
           </span>
+          <ChevronDown
+            size={20}
+            style={{ flexShrink: 0, color: currentTheme.textSecondary, transition: 'transform 0.15s', transform: open ? 'rotate(180deg)' : 'none' }}
+          />
         </div>
 
+        {open && (
+        <React.Fragment>
         {connected ? (
           <div style={{ marginTop: '8px' }}>
             <div style={rowStyle}><span style={{ color: currentTheme.textSecondary }}>Organization</span><span>{status.org_name || status.org_id}</span></div>
@@ -13123,7 +13137,7 @@ function DeereConnectCard({ theme, currentTheme, styles }) {
                       ))}
                     </tbody>
                   </table>
-                  <div style={{ fontSize: '0.75rem', color: currentTheme.textSecondary, marginTop: '6px' }}>
+                                    <div style={{ fontSize: '0.75rem', color: currentTheme.textSecondary, marginTop: '6px' }}>
                     To match these, copy the serial into the machine's VIN/Serial field in Machinery, then check again.
                   </div>
                 </React.Fragment>
@@ -13131,6 +13145,8 @@ function DeereConnectCard({ theme, currentTheme, styles }) {
             </div>
           );
         })()}
+        </React.Fragment>
+        )}
       </div>
     </div>
   );
