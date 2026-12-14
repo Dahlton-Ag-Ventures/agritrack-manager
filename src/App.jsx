@@ -495,6 +495,7 @@ const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 768);
   
   // Get current theme object
   const currentTheme = themes[theme];
+  const softText = theme === 'light' ? '#2B2B2B' : '#ECECEC';
 
 useEffect(() => {
     const link = document.querySelector("link[rel~='icon']") || document.createElement('link');
@@ -8639,27 +8640,27 @@ onMouseEnter={(e) => {
               )}
              {activeSettingsSection === 'account' && (
   <>
-    {/* Account Information Card */}
-    <div style={styles.itemCard}>
+      {/* Account Information Card */}
+    <div style={{ ...styles.itemCard, color: softText }}>
       <div style={{ flex: 1 }}>
-        <h3 style={{ fontSize: '1.25rem', marginBottom: '16px' }}>👤 Account Information</h3>
+        <h3 style={{ fontSize: '1.25rem', marginBottom: '16px', color: softText }}>👤 Account Information</h3>
         <div style={styles.itemDetails}>
           <div>
-            <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>Email</p>
+            <p style={{ color: softText, fontSize: '0.875rem' }}>Email</p>
             <p>{user?.email || 'Not available'}</p>
           </div>
           <div>
-            <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>User ID</p>
+            <p style={{ color: softText, fontSize: '0.875rem' }}>User ID</p>
             <p style={{ fontSize: '0.75rem', wordBreak: 'break-all', overflowWrap: 'anywhere' }}>
           {user?.id || 'Not available'}
             </p>
           </div>
           <div>
-            <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>Access Level</p>
+            <p style={{ color: softText, fontSize: '0.875rem' }}>Access Level</p>
             <p style={{ 
               textTransform: 'capitalize', 
               fontWeight: 'bold', 
-              color: userRole === 'employee' ? '#9ca3af' : '#10b981' 
+              color: softText 
             }}>
               {userRole === 'employee' ? 'Employee (View Only)' : 'Admin/Manager (Full Access)'}
             </p>
@@ -8672,21 +8673,20 @@ onMouseEnter={(e) => {
       <DeereConnectCard theme={theme} currentTheme={currentTheme} styles={styles} />
     )}
 
-    {/* Password Recovery Card */}
+        {/* Password Recovery Card */}
     <div style={{
       ...styles.itemCard,
       marginTop: '24px',
-      background: theme === 'dark' ? 'rgba(37, 99, 235, 0.1)' : '#f0f9ff',
-      border: `1px solid ${theme === 'dark' ? '#2563eb' : '#3b82f6'}`
+      color: softText
     }}>
       <div style={{ flex: 1 }}>
-        <h3 style={{ fontSize: '1.25rem', marginBottom: '16px', color: '#3b82f6' }}>
+        <h3 style={{ fontSize: '1.25rem', marginBottom: '16px', color: softText }}>
           🔐 Password Management
         </h3>
         
         {!showPasswordRecovery ? (
           <>
-            <p style={{ color: currentTheme.textSecondary, marginBottom: '16px' }}>
+            <p style={{ color: softText, marginBottom: '16px' }}>
               Need to reset your password? We'll send you an email with instructions to create a new password.
             </p>
             <button
@@ -8722,7 +8722,7 @@ onMouseEnter={(e) => {
           </>
         ) : (
           <>
-            <p style={{ color: currentTheme.textSecondary, marginBottom: '16px' }}>
+            <p style={{ color: softText, marginBottom: '16px' }}>
               Enter your email address and we'll send you a link to reset your password.
             </p>
             
@@ -12896,7 +12896,9 @@ const calendarProps = {
   );
 }
 
-function DeereConnectCard({ theme, currentTheme, styles }) {
+function DeereConnectCard({ theme, currentTheme: baseTheme, styles }) {
+  const softText = theme === 'light' ? '#2B2B2B' : '#ECECEC';
+  const currentTheme = { ...baseTheme, text: softText, textSecondary: softText };
   const [status, setStatus] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const [notice, setNotice] = React.useState(null);
@@ -12958,7 +12960,7 @@ function DeereConnectCard({ theme, currentTheme, styles }) {
   };
 
   return (
-    <div style={{ ...styles.itemCard, marginTop: '24px' }}>
+    <div style={{ ...styles.itemCard, marginTop: '24px', color: softText }}>
       <div style={{ flex: 1 }}>
         {notice && (
           <div style={{
