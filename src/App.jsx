@@ -12980,6 +12980,12 @@ function DeereConnectCard({ theme, currentTheme: baseTheme, styles }) {
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(o => !o); } }}
           style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: open ? '8px' : 0, cursor: 'pointer', userSelect: 'none' }}
         >
+          <img
+            src="/JD%20logo.jpg"
+            alt=""
+            onError={e => { e.currentTarget.style.display = 'none'; }}
+            style={{ width: '28px', height: '28px', objectFit: 'contain', flexShrink: 0, borderRadius: '4px' }}
+          />
           <h3 style={{ fontSize: '1.25rem', margin: 0, flex: 1, minWidth: 0 }}>John Deere Operations Center</h3>
           <span style={{
             fontSize: '0.75rem', fontWeight: '600', borderRadius: '999px', padding: '3px 10px', whiteSpace: 'nowrap',
