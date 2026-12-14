@@ -3728,9 +3728,15 @@ fontSize: !isDesktop ? '1rem' : '1.25rem',
       border: '1px solid #fbbf24',
       borderRadius: '12px',
       fontSize: '0.75rem',
-      color: '#fbbf24',
+          color: '#fbbf24',
       fontWeight: 'bold',
     },
+  };
+
+  const settingsCard = {
+    ...styles.itemCard,
+    paddingLeft: isDesktop ? '24px' : '16px',
+    paddingRight: isDesktop ? '24px' : '16px',
   };
 
  if (loading) {
@@ -8641,7 +8647,7 @@ onMouseEnter={(e) => {
              {activeSettingsSection === 'account' && (
   <>
       {/* Account Information Card */}
-    <div style={{ ...styles.itemCard, color: softText }}>
+    <div style={{ ...settingsCard, color: softText }}>
       <div style={{ flex: 1 }}>
         <h3 style={{ fontSize: '1.25rem', marginBottom: '16px', color: softText }}>👤 Account Information</h3>
         <div style={styles.itemDetails}>
@@ -8670,12 +8676,12 @@ onMouseEnter={(e) => {
     </div>
 
     {userRole !== 'employee' && (
-      <DeereConnectCard theme={theme} currentTheme={currentTheme} styles={styles} />
+      <DeereConnectCard theme={theme} currentTheme={currentTheme} styles={{ ...styles, itemCard: settingsCard }} />
     )}
 
         {/* Password Recovery Card */}
     <div style={{
-      ...styles.itemCard,
+      ...settingsCard,
       marginTop: '24px',
       color: softText
     }}>
